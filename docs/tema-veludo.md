@@ -6,11 +6,13 @@ pra ler no sol; o fundo é veludo petróleo, com capitonê e tachas de latão no
 
 ## As regras do desenho
 
-- **Vermelho só em atraso.** A linha da costura do card fica vermelha (`--costura`), o selo fica vermelho e a tira da beira
-  esquerda (`--tira`) também. Fora disso, nada é vermelho (o aviso de "não salvou" é a exceção).
+- **Vermelho só em atraso.** No Painel, a linha da costura do card fica vermelha (`--costura`) e o selo também. No card de
+  compromisso, a fita da hora e a tira da beira ficam vermelhas: amarelo é "ainda vem", vermelho é "passou". Na Agenda, o dia
+  de hoje fica petróleo (`dia-hoje`), porque hoje não é atraso. Fora disso, nada é vermelho (o aviso de "não salvou" é a exceção).
 - **Fita métrica amarela só em hora e contagem**: a caixa da hora, os números do menu, a régua do card de hoje e a faixa do
   alarme.
-- **Petróleo cheio é botão de ação.** Escolha (filtro, aba) vira etiqueta de linho em cima do veludo.
+- **Petróleo cheio é botão de ação no linho; em cima do veludo a ação é latão** (o "+" e o "+ Item" do Estoque), senão ela some.
+  Escolha (filtro, aba) vira etiqueta de linho. Segundo toque que confirma (`confirmando`, `armado`) fica amarelo.
 - Card dentro de card não leva costura de novo: vira algodão liso, senão a tela enche de linha.
 - WhatsApp continua no verde de sempre (`#147a40`) e Remoto no tom água.
 - Nada de desfoque, filtro ou animação sem fim: o tema não pode deixar o app mais lento que os outros.
@@ -23,13 +25,22 @@ O bloco `html[data-tema="veludo"]{…}` da raiz tem o valor de **todas** as `--c
    (`--text`, `--muted`, `--line`…) pra letra clara.
 2. "no linho": cada tipo de card (e campo de digitar) devolve a letra escura.
 
+A cor de cada card sai de duas variáveis: `--tira` (a beira esquerda) e `--tinge` (o linho tingido: cards ligados, Follow-up, água
+atrasada). O valor "sem cor" fica numa regra com `:where()`, que pesa zero. Não ponha esse valor na regra do retalho: ela pesa mais que
+as regras de estado, e foi assim que atrasado, ligado e etapa do funil saíram todos iguais na primeira versão. Estado novo de card no
+app (`.algum-card.estado{border-left-color…}`) precisa de uma linha no bloco "a cor do card" (o teste cobra).
+
 Card novo que fique direto no veludo: ponha a classe dele na lista do bloco 2 e, se for um retalho costurado, na regra
 "retalho de linho com pesponto". Cor nova no app: ponha o valor do linho no bloco da raiz (`tests/tema.test.cjs` cobra).
 
 A troca de tema no menu "⋯" desce o tema novo por cima do outro, como pano desenrolando (`desenrolar`, com
-`document.startViewTransition`). Vale pros três temas. Onde não existe, ou com animação desligada no celular, troca na hora.
+`document.startViewTransition`). Vale pros três temas. Onde não existe, ou com animação desligada no celular, troca na hora. Encostar
+o dedo no meio termina o pano e o toque vale. As imagens e as letras começam a baixar quando o menu "⋯" abre, e o toque no tema
+espera por elas até 1,5 s (`escolherTema`), pra não descer pano liso na primeira vez.
 
-## As imagens (`tema/veludo/`, 99 KB ao todo; só baixam neste tema)
+## As imagens (`tema/veludo/`, 99 KB ao todo; só baixam neste tema ou quando o menu "⋯" abre)
+
+O `sw.js` usa a cópia do aparelho primeiro (v31). Mudou o desenho de uma delas: troque o nome do arquivo ou suba a `VERSAO`.
 
 | Arquivo | O que é | Tamanho na tela |
 | --- | --- | --- |

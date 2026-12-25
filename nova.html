@@ -1562,25 +1562,38 @@ html[data-tema="veludo"] .workspace-header{margin-bottom:44px}
 html[data-tema="veludo"] .workspace-header h1{font:600 30px/1.1 var(--fonte-titulo);letter-spacing:-.01em;color:#f8f1e0;text-shadow:0 1px 0 #0007,0 2px 6px #000a}
 html[data-tema="veludo"] .barra-compacta{background:var(--tachas) 50% 100%/88px 14px repeat-x,#07202a var(--veludo) 50% 0/384px;border:0;padding-bottom:20px;font-weight:600;box-shadow:0 8px 16px -6px #020d12}
 /* retalho de linho com pesponto; a cor da linha é o recado (vermelha = atraso) e a tira na beira esquerda é a cor do card */
-html[data-tema="veludo"] :is(.content-card,.warning-card,.metric-card,.fin-grande,.customer-list article,.funil-item,.agenda-dia-card,.login-card,.menu-topo,.compromisso-card,.lead-item,.contador-agua,.lista-lateral>.pend-linha.com-selo,.lista-lateral>.conta-linha,.lista-lateral .pessoal-item,.lista-lateral .mat-loja,.lista-lateral .proposta-item,.lista-lateral .rotina-item,.lista-lateral .encaixe-item){--tira:#0000;background:#e5dfd2 var(--linho) 0 0/96px;border:1px solid transparent;border-image:var(--costura) 63/21px/0 round;border-radius:9px;box-shadow:inset 5px 0 0 var(--tira),0 1px 1px #02101699,0 9px 16px -8px #021016d9}
-html[data-tema="veludo"] :is(.warning-card:not(.contas-card),.contas-card:has(.vencida),.lista-lateral>.conta-linha:has(.vencida),.atrasados-recentes,.compromisso-card.atrasado,.pessoal-item.atrasado){--costura:url(tema/veludo/costura-vermelha.webp)}
+html[data-tema="veludo"] :is(.content-card,.warning-card,.metric-card,.fin-grande,.customer-list article,.funil-item,.agenda-dia-card,.login-card,.menu-topo,.compromisso-card,.lead-item,.contador-agua,.lista-lateral>.pend-linha.com-selo,.lista-lateral>.conta-linha,.lista-lateral .pessoal-item,.lista-lateral .mat-loja,.lista-lateral .proposta-item,.lista-lateral .rotina-item,.lista-lateral .encaixe-item){background:linear-gradient(var(--tinge) 0 0),#e5dfd2 var(--linho) 0 0/96px;border:1px solid transparent;border-image:var(--costura) 63/21px/0 round;border-radius:9px;box-shadow:inset 5px 0 0 var(--tira),0 1px 1px #02101699,0 9px 16px -8px #021016d9}
+html[data-tema="veludo"] :is(.warning-card:not(.contas-card),.contas-card:has(.vencida),.lista-lateral>.conta-linha:has(.vencida),.atrasados-recentes,.pessoais-card.tom-vermelho,.contador-agua.vermelho,.grupo-dinheiro.com-vencido,.pessoal-item.atrasado){--costura:url(tema/veludo/costura-vermelha.webp)}
 html[data-tema="veludo"] .lista-lateral>.content-card.full{background:none;border:0;border-image:none;border-radius:0;box-shadow:none}
 html[data-tema="veludo"] :is(.topo-card,.grupo-card,.resumo-card,.duvidas-card,.prioridade-topo)::before,html[data-tema="veludo"] :is(.warning-card,.atrasados-recentes)::after{display:none}
 /* retalho dentro de retalho: algodão liso, sem costura */
-html[data-tema="veludo"] :is(.workspace .content-card,.content-card:not(.full),.modal-card:not(.lista-lateral),.warning-card,.agenda-dia-card) :is(.compromisso-card,.rotina-item,.funil-item,.lead-item,.pessoal-item,.proposta-item,.mat-loja,.agenda-dia-card,.metric-card,.fin-grande,.customer-list article,.capacidade-item,.encaixe-item),html[data-tema="veludo"] .grupo-corpo>.com-selo{background:var(--algodao);border:1px solid #17232a26;border-image:none;border-radius:8px;box-shadow:inset 4px 0 0 var(--tira),0 1px 2px #17232a26}
-/* tira da beira */
-html[data-tema="veludo"] :is(.compromisso-card,.agenda-dia-card,.rotina-item){--tira:#b0750f}
-html[data-tema="veludo"] :is(.cor-alta,.pessoal-item.atrasado){--tira:#b3342a}
-html[data-tema="veludo"] :is(.compromisso-card,.agenda-dia-card).cor-baixa{--tira:#1f7a4c}
-html[data-tema="veludo"] .compromisso-card.quente{--tira:#c96a10}
-html[data-tema="veludo"] .compromisso-card.cor-hoje:not(.quente):not(.ligado),html[data-tema="veludo"] .revisao-antiga .compromisso-card{--tira:#0000}
-html[data-tema="veludo"] .compromisso-card.ligado{--tira:var(--liga);background-color:color-mix(in srgb,var(--liga) 16%,#e5dfd2)}
+html[data-tema="veludo"] :is(.workspace .content-card,.content-card:not(.full),.modal-card:not(.lista-lateral),.warning-card,.agenda-dia-card) :is(.compromisso-card,.rotina-item,.funil-item,.lead-item,.pessoal-item,.proposta-item,.mat-loja,.agenda-dia-card,.metric-card,.fin-grande,.customer-list article,.capacidade-item,.encaixe-item),html[data-tema="veludo"] .grupo-corpo>.com-selo{background:linear-gradient(var(--tinge) 0 0),var(--algodao);border:1px solid #17232a26;border-image:none;border-radius:8px;box-shadow:inset 4px 0 0 var(--tira),0 1px 2px #17232a26}
+/* a cor do card: --tira é a beira esquerda e --tinge é o linho tingido. O "sem cor" é fraco de propósito (:where): dentro da
+   regra do retalho ele pesava mais que as cores daqui de baixo, e atrasado, ligado e etapa do funil saíam todos iguais (pego
+   nas críticas). Estado novo de card: uma linha aqui, só com as duas variáveis. */
+html[data-tema="veludo"] :where(.content-card,.warning-card,.metric-card,.fin-grande,.customer-list article,.funil-item,.agenda-dia-card,.login-card,.menu-topo,.compromisso-card,.lead-item,.contador-agua,.pend-linha,.com-selo,.conta-linha,.pessoal-item,.mat-loja,.proposta-item,.rotina-item,.encaixe-item,.capacidade-item){--tira:#0000;--tinge:#0000}
+html[data-tema="veludo"] :is(.compromisso-card,.agenda-dia-card,.rotina-item,.funil-item.st-orcamento){--tira:#b0750f}
+html[data-tema="veludo"] :is(.mat-loja,.proposta-item,.capacidade-item.active,.funil-item.st-agendado){--tira:#175a69}
+html[data-tema="veludo"] :is(.encaixe-item,.pessoal-item,.contador-agua){--tira:#2c70b0}
+html[data-tema="veludo"] .customer-list article.cliente-item{--tira:#175a6980}
+html[data-tema="veludo"] :is(.proposta-item.decidida,.customer-list article.cliente-item.sem-vivo){--tira:#0000}
 html[data-tema="veludo"] .funil-item.st-lead{--tira:#5b7390}
-html[data-tema="veludo"] .funil-item.st-orcamento{--tira:#b0750f}
-html[data-tema="veludo"] .funil-item.st-agendado{--tira:#175a69}
 html[data-tema="veludo"] .funil-item.st-producao{--tira:#7a50ad}
-html[data-tema="veludo"] .funil-item.st-entregue{--tira:#1f7a4c}
+html[data-tema="veludo"] :is(.cor-alta,.pessoal-item.atrasado){--tira:#b3342a}
+html[data-tema="veludo"] .agenda-dia-card.dia-hoje{--tira:#175a69} /* a Agenda pinta hoje de "alta"; aqui vermelho é só o dia que passou */
+html[data-tema="veludo"] :is(.compromisso-card.cor-baixa,.agenda-dia-card.cor-baixa,.funil-item.st-entregue,.rotina-item.riscando){--tira:#1f7a4c}
+html[data-tema="veludo"] :is(.compromisso-card.quente,.lead-item.esperando){--tira:#c96a10}
+html[data-tema="veludo"] .compromisso-card.cor-hoje:not(.quente):not(.ligado),html[data-tema="veludo"] .revisao-antiga .compromisso-card{--tira:#0000}
+html[data-tema="veludo"] .contador-agua.amarelo{--tira:#d9a21f;--tinge:#f0c23c2e}
+html[data-tema="veludo"] .contador-agua.vermelho{--tira:#b3342a;--tinge:#b3342a1f}
+html[data-tema="veludo"] .compromisso-card.followup-zapia{--tinge:#1f7a4c2b}
+/* cards ligados dividem a mesma cor (decisão do Diego): a tira e o linho dos dois saem da cor da ligação */
+html[data-tema="veludo"] .compromisso-card.ligado{--tira:var(--liga);--tinge:color-mix(in srgb,var(--liga) 20%,#0000)}
+html[data-tema="veludo"] .compromisso-card.ligado.liga-cor-1{--liga:#b07c0c}
+html[data-tema="veludo"] .compromisso-card .selo-ligado{background:#fdfaf2}
 html[data-tema="veludo"] .pend-linha.com-selo{--tira:var(--tom)}
+html[data-tema="veludo"] .selo-quente{color:#7a3d00;background:#f6dcb8;border-color:#c96a1099}
+html[data-tema="veludo"] .fin-grande.ativo.ativo.ativo.ativo{box-shadow:0 0 0 2px #f0cd7a,0 0 0 4px #7a5210,0 9px 16px -8px #021016d9} /* qual conta está aberta: aro de latão (repetido pra ganhar do retalho) */
 /* selo = botão forrado */
 html[data-tema="veludo"] .selo-num:not(.selo-txt){border-radius:50%;background:url(tema/veludo/selo.webp) 50%/100% 100% no-repeat,var(--tom);box-shadow:0 2px 3px #02101655,0 0 0 3px #17232a14}
 html[data-tema="veludo"] .selo-num b{color:#fff;text-shadow:0 1px 2px #0008}
@@ -1590,19 +1603,24 @@ html[data-tema="veludo"] .selo-num small{background:var(--algodao)}
 html[data-tema="veludo"] :is(.card-toggle h3,.card-head h3,.grupo-titulo,.modal-head h2,.form-title,.calc-pergunta,.resumo-topo h3){font-weight:600;letter-spacing:-.015em}
 html[data-tema="veludo"] .content-card .card-toggle h3{font-size:17px}
 html[data-tema="veludo"] .kicker{letter-spacing:.35px!important;font-weight:700}
-/* fita métrica: hora e contagem */
-html[data-tema="veludo"] .compromisso-quando{border:0;border-radius:4px;background:repeating-linear-gradient(90deg,#17232ab3 0 1px,#0000 1px 5px) 2px 0/100% 5px no-repeat,repeating-linear-gradient(90deg,#17232ab3 0 1px,#0000 1px 5px) 2px 100%/100% 5px no-repeat,linear-gradient(#f6cf55,#e9b72e);box-shadow:0 1px 2px #02101680,inset 0 0 0 1px #00000014}
+/* fita métrica: hora e contagem. Amarela é "ainda vem"; vermelha é "passou da hora ou do dia" (cor-alta) */
+html[data-tema="veludo"] .compromisso-quando{border:0;border-radius:4px;background:repeating-linear-gradient(90deg,var(--risco,#17232ab3) 0 1px,#0000 1px 5px) 2px 0/100% 5px no-repeat,repeating-linear-gradient(90deg,var(--risco,#17232ab3) 0 1px,#0000 1px 5px) 2px 100%/100% 5px no-repeat,linear-gradient(var(--fita1,#f6cf55),var(--fita2,#e9b72e));box-shadow:0 1px 2px #02101680,inset 0 0 0 1px #00000014}
 html[data-tema="veludo"] .compromisso-quando :is(b,span){color:#17232a}
 html[data-tema="veludo"] .compromisso-quando em,html[data-tema="veludo"] .compromisso-quando .idade-atraso{color:#8a1c12}
+html[data-tema="veludo"] .compromisso-card.cor-alta:not(.revisao-antiga *)>.compromisso-cab .compromisso-quando{--risco:#fdfaf299;--fita1:#ab2f23;--fita2:#8f2118}
+html[data-tema="veludo"] .compromisso-card.cor-alta:not(.revisao-antiga *)>.compromisso-cab .compromisso-quando :is(b,span,em,.idade-atraso){color:#fdfaf2}
+html[data-tema="veludo"] .compromisso-quando .idade-atraso{letter-spacing:-.03em}
 html[data-tema="veludo"] :is(.nav-contagem,.mais-grade button b,.grupo-cabecalho>i.grupo-total){background:linear-gradient(#f6cf55,#e9b72e);border:0;color:#17232a;box-shadow:0 1px 2px #02101666}
 html[data-tema="veludo"] .hoje-card{padding-top:24px}
 html[data-tema="veludo"] .hoje-card::before{animation:none;top:0;bottom:auto;left:0;right:0;width:auto;height:12px;background:repeating-linear-gradient(90deg,#17232acc 0 1px,#0000 1px 30px) 14px 0/100% 9px no-repeat,repeating-linear-gradient(90deg,#17232a99 0 1px,#0000 1px 6px) 2px 0/100% 5px no-repeat,linear-gradient(#f6cf55,#e6b32a);box-shadow:0 1px 2px #02101680}
 /* botões */
 html[data-tema="veludo"] .primary{background:linear-gradient(#1d6675,#124955);color:#fdfaf2;border:1px solid #0c3843;border-radius:9px;box-shadow:inset 0 1px 0 #ffffff30,0 2px 4px #0210164d}
+html[data-tema="veludo"] .primary.confirmando{background:#f0c23c;color:#17232a;border-color:#a9782a} /* segundo toque: a mesma cor do "Paguei" armado */
 html[data-tema="veludo"] .primary:disabled{opacity:1;background:#d3ccbb;color:#4c595d;border-color:#17232a2e;box-shadow:none}
 html[data-tema="veludo"] .anotar-fab{background:url(tema/veludo/selo.webp) 50%/100% 100% no-repeat,#e0ab22;border:0;color:#17232a;box-shadow:0 2px 3px #020d1299,0 8px 14px -3px #020d12cc}
 html[data-tema="veludo"] .anotar-fab b{font-weight:500}
 html[data-tema="veludo"] .workspace-header .menu-topo-botao{background:#e5dfd2 var(--linho) 0 0/96px;color:#17232a;border:0;border-radius:9px;box-shadow:0 1px 1px #020d1299,0 6px 12px -4px #020d12cc}
+html[data-tema="veludo"] .workspace-header .menu-topo-botao.aberto{background-color:#cfc7b5;background-blend-mode:multiply;box-shadow:inset 0 2px 5px #17232a66}
 /* barra de baixo: veludo com vivo de latão; a aba aberta é uma etiqueta de linho */
 @media (max-width:850px){html[data-tema="veludo"] .mobile-nav{background:#07202a var(--veludo) 50% 0/384px;border:0;box-shadow:inset 0 1px 0 #f0cd7a,inset 0 2px 0 #a9782a,0 -8px 18px #020d12b3}}
 html[data-tema="veludo"] .mobile-nav button{color:#c6d2cf}
@@ -1630,6 +1648,7 @@ html[data-tema="veludo"] .lista-lateral>.conta-linha .paguei-btn{flex:1 0 100%;m
 html[data-tema="veludo"] .lista-lateral .encaixe-chip{background:#0a2a34;border-color:#ffffff4d;color:#efe6d3}
 html[data-tema="veludo"] .lista-lateral>.lead-item{padding:14px 16px}
 html[data-tema="veludo"] .secondary{background:var(--algodao);color:#0f4e5c;border-color:#175a6980}
+html[data-tema="veludo"] .card-acoes-botoes button.ativo{background:#d6dfdc;border-color:#175a69}
 html[data-tema="veludo"] .modal-card:not(.lista-lateral) .warning-card{--tira:#b0750f;background:var(--algodao);border:1px solid #17232a26;border-image:none;box-shadow:inset 4px 0 0 var(--tira)}
 html[data-tema="veludo"] .lista-lateral>.conta-linha .paguei-btn.armado{background:#f0c23c;color:#17232a}
 html[data-tema="veludo"] .compra-item.travado{opacity:.86}
@@ -1676,8 +1695,16 @@ html[data-tema="veludo"] .operator-card button{background:#123f4c}
 html[data-tema="veludo"] .botao-claude small{color:#c5e6d1}
 html[data-tema="veludo"] .lista-lateral-topo .pessoal-alerta{color:#ffcabf!important;text-shadow:0 1px 3px #000}
 html[data-tema="veludo"] .grupo-card{padding:17px 16px}
-html[data-tema="veludo"] .grupo-titulo{color:var(--text)}
-html[data-tema="veludo"] .contador-agua{margin-bottom:2px}
+html[data-tema="veludo"] .grupo-card.fechado{padding-top:9px;padding-bottom:9px}
+html[data-tema="veludo"] .grupo-card.fechado .grupo-cabecalho{box-sizing:border-box;padding-top:4px;padding-bottom:4px}
+html[data-tema="veludo"] .grupo-titulo{color:var(--text);line-height:1.2}
+html[data-tema="veludo"] .grupo-dinheiro.com-vencido .grupo-resumo{color:var(--red)}
+/* o que está dentro do retalho não encosta na costura (ela ocupa os primeiros 8,5 px) */
+html[data-tema="veludo"] .contador-agua{margin-bottom:2px;padding:16px}
+html[data-tema="veludo"] .fin-grande{padding:16px}
+html[data-tema="veludo"] .lista-lateral>.compromisso-card,html[data-tema="veludo"] .lista-lateral .content-card.full>.compromisso-card{padding:15px 12px 14px 15px}
+html[data-tema="veludo"] :is(.card-head,.card-toggle,.workspace .content-card) h3{line-height:1.22;text-wrap:balance}
+@media (max-width:850px){html[data-tema="veludo"] .barra-compacta{font-size:15px;line-height:30px;letter-spacing:-.025em;padding-left:12px}} /* "Fornecedores" cabe do lado do Ajuste no app */
 html[data-tema="veludo"] :is(button,a).responsavel-badge{background:#fdfaf2;color:#2a383e;border-color:#17232a59}
 /* o que já foi resolvido fica mais claro, mas continua dando pra ler no sol */
 html[data-tema="veludo"] :is(.compra-cliente.tudo-comprado,.pessoal-item.encerrado,button.sutil,.bubble.sistema){opacity:.9}
@@ -1704,7 +1731,24 @@ function vibrar(padrao) { try { navigator.vibrate?.(padrao); } catch (e) {} }
 // `::view-transition-new`). Só no toque do menu "⋯". Navegador sem o recurso ou celular com animação desligada: troca na hora.
 function desenrolar(trocar) {
   if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { trocar(); return; }
-  document.startViewTransition(() => ReactDOM.flushSync(trocar)).ready.catch(() => {}); // tela apagada no meio: já trocou, só não animou
+  const pano = document.startViewTransition(() => ReactDOM.flushSync(trocar));
+  pano.ready.catch(() => {}); // tela apagada no meio: já trocou, só não animou
+  // Encostou o dedo com o pano descendo: ele termina na hora e o toque vale (a página não recebe toque durante a troca).
+  const pular = () => pano.skipTransition();
+  document.addEventListener("pointerdown", pular, { capture: true, once: true });
+  pano.finished.catch(() => {}).then(() => document.removeEventListener("pointerdown", pular, true));
+}
+// PANO PRONTO ANTES DE DESCER: na primeira vez, com sinal fraco, o veludo descia liso e as costuras pipocavam depois. As imagens e as
+// letras dele começam a baixar quando o menu "⋯" abre (164 KB, uma vez por aparelho) e o toque espera por elas no máximo 1,5 s.
+function prepararVeludo() {
+  const panos = ["veludo", "linho", "capitone", "tachas", "costura", "costura-vermelha", "selo"].map((n) => { const i = new Image(); i.src = `tema/veludo/${n}.webp`; return i.decode(); });
+  return Promise.allSettled([...panos, document.fonts.load("600 16px Besley"), document.fonts.load('16px "Libre Franklin"')]);
+}
+let pedidoDeTema = 0;
+async function escolherTema(id, trocar) {
+  const pedido = ++pedidoDeTema;
+  if (id === "veludo") await Promise.race([prepararVeludo(), new Promise((ok) => setTimeout(ok, 1500))]);
+  if (pedido === pedidoDeTema) desenrolar(trocar); // tocou em outro tema enquanto esperava: vale o último
 }
 const semMovimento = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 // BRILHO NO TOQUE: acende um brilho laranja onde o dedo tocou. Não mexe no DOM do React, só põe classe e
@@ -5157,7 +5201,9 @@ function Home() {
   const cabecalhoRef = useCallback((no) => {
     observadorCabecalho.current?.disconnect(); observadorCabecalho.current = null;
     if (!no || !("IntersectionObserver" in window)) { setRolou(false); return; }
-    const obs = new IntersectionObserver(([e]) => setRolou(!e.isIntersecting));
+    // Confere a posição de verdade: durante a troca de tema o navegador avisa que o cabeçalho "saiu" sem ele ter saído, e a
+    // barra pequena ficava presa por cima do título (pego na crítica, 25/12/2026).
+    const obs = new IntersectionObserver(([e]) => setRolou(!e.isIntersecting && no.getBoundingClientRect().bottom < 1));
     obs.observe(no); observadorCabecalho.current = obs;
   }, []);
   // PÍLULA DA BARRA DE BAIXO: mede o botão ativo e escorrega até ele. Na primeira medida só aparece (sem viagem).
@@ -6432,7 +6478,7 @@ function Home() {
       <header ref={cabecalhoRef} className="workspace-header"><div>{mode === "claude" && <p className="kicker">MODO CLAUDE · OPERAÇÃO SEGURA</p>}<h1>{nav.find((item) => item.id === tab)?.label}</h1></div><div className="header-actions">
         {/* TOPO ENXUTO (Diego, 12/10/2026, foto: "diminuir ou remover"). Os seis botões viraram um menu "⋯";
             nenhum sumiu, só saíram da frente dos cards. */}
-        <button type="button" className={`ghost menu-topo-botao${menuTopo ? " aberto" : ""}`} aria-label="Mais opções" aria-expanded={menuTopo} onClick={() => { vibrar(6); setMenuTopo((v) => !v); }}>{loading ? "⟳" : "⋯"}</button>
+        <button type="button" className={`ghost menu-topo-botao${menuTopo ? " aberto" : ""}`} aria-label="Mais opções" aria-expanded={menuTopo} onClick={() => { vibrar(6); if (!menuTopo) prepararVeludo(); setMenuTopo((v) => !v); }}>{loading ? "⟳" : "⋯"}</button>
         {menuTopo && <>
           <div className="menu-topo-fundo" onClick={() => setMenuTopo(false)} />
           <div className="menu-topo" onClick={() => setMenuTopo(false)}>
@@ -6441,7 +6487,7 @@ function Home() {
             <button className="ghost" onClick={() => setCalcAberta(true)}>🧮 Calculadora</button>
             {/* Três temas (25/12/2026): cada um é uma amostra, como no mostruário de tecido. O toque troca na hora e o menu
                 fica aberto, pra dar pra comparar. */}
-            <div className="menu-temas" role="group" aria-label="Tema do app" onClick={(e) => e.stopPropagation()}>{TEMAS.map((t) => <button key={t.id} type="button" aria-pressed={tema === t.id} onClick={() => { vibrar(6); if (t.id !== tema) desenrolar(() => setTema(t.id)); }}><i style={{ background: t.amostra }} aria-hidden="true">{tema === t.id ? "✓" : ""}</i>{t.nome}</button>)}</div>
+            <div className="menu-temas" role="group" aria-label="Tema do app" onClick={(e) => e.stopPropagation()}>{TEMAS.map((t) => <button key={t.id} type="button" aria-pressed={tema === t.id} onClick={() => { vibrar(6); if (t.id !== tema) escolherTema(t.id, () => setTema(t.id)); else pedidoDeTema++; }}><i style={{ background: t.amostra }} aria-hidden="true">{tema === t.id ? "✓" : ""}</i>{t.nome}</button>)}</div>
             <button className="ghost" onClick={() => setShowGuia(true)}>📖 Guia da IA</button>
             <button className="ghost" onClick={copyContext}>Copiar contexto</button>
             {!demo && <button className="ghost" onClick={backupAll}>⬇ Backup</button>}
@@ -12149,7 +12195,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
     </GrupoRecolhivel>
     {/* DINHEIRO (Painel único, 11/10/2026): contas (card de sempre) + a pagar + profissionais + mês. Só leitura e
         atalho; marcar pago continua nas telas de sempre, que abrem pelo "ver tudo". */}
-    <GrupoRecolhivel titulo="Dinheiro" className="grupo-dinheiro" semContador resumo={resumoDinheiro} verTudo="ver o financeiro todo ›" onVerTudo={onVerFinanceiro}>
+    <GrupoRecolhivel titulo="Dinheiro" className={`grupo-dinheiro${vencidoAPagar > 0 ? " com-vencido" : ""}`} semContador resumo={resumoDinheiro} verTudo="ver o financeiro todo ›" onVerTudo={onVerFinanceiro}>
     {(() => {
       // CONTA CHEGANDO: entra sozinho no Painel 3 dias antes do vencimento (e fica enquanto estiver vencida),
       // com o caixa possível do lado — porque a pergunta que ele faz é "tenho de onde tirar?".
@@ -12670,7 +12716,7 @@ function AgendaView({ appointments, services, customers, finances, fornecedores,
       const numero = dt.getDate();
       const mes = dt.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
       const semana = dt.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
-      return <div className={`agenda-dia-card cor-${cor}`} key={date}>
+      return <div className={`agenda-dia-card cor-${cor}${date === hoje ? " dia-hoje" : ""}`} key={date}>
         <button className="agenda-dia-head" onClick={() => setDiaAberto(aberto ? null : date)}>
           <div className="agenda-dia-data"><b>{numero}</b><span>{semana}</span><em>{mes}</em></div>
           <div className="agenda-dia-badges">
@@ -16299,7 +16345,7 @@ if ('serviceWorker' in navigator) {
   };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaControle) recarregar(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && recargaPendente) recarregar(); });
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=24').then((reg) => {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=25').then((reg) => {
     const checar = () => reg.update().catch(() => {});
     checar();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checar(); });

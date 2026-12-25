@@ -59,9 +59,12 @@ html[data-tema="veludo"] .back{background:#e5dfd2;border:0;color:#17232a}
 html[data-tema="veludo"] :is(.head h1,.card h2,.card h3,.modal-box h2){font-family:Besley,Georgia,serif;font-weight:600;letter-spacing:-.01em;line-height:1.2}
 html[data-tema="veludo"] .head h1{color:#f8f1e0;text-shadow:0 1px 0 #0007,0 2px 6px #000a}
 html[data-tema="veludo"] :is(.card,.metric){background:#e5dfd2 var(--linho) 0 0/96px;border:1px solid transparent;border-image:var(--costura) 63/21px/0 round;border-radius:9px;box-shadow:0 1px 1px #02101699,0 9px 16px -8px #021016d9}
+html[data-tema="veludo"] .metric{padding:15px}
 html[data-tema="veludo"] .metric.red b{color:#a3261b}html[data-tema="veludo"] .metric.yellow b{color:#74500a}html[data-tema="veludo"] .metric.green b{color:#1b6340}
 html[data-tema="veludo"] .btn{border-radius:9px}
 html[data-tema="veludo"] .btn.primary{background:linear-gradient(#1d6675,#124955);color:#fdfaf2;border-color:#0c3843;box-shadow:inset 0 1px 0 #ffffff30,0 2px 4px #0210164d}
+html[data-tema="veludo"] .head .btn.primary{background:linear-gradient(#f0c23c,#d9a21f);color:#17232a;border-color:#a9782a}
+html[data-tema="veludo"] .head .btn.ghost{background:#0a2a34;color:#f4efe4;border-color:#ffffff59}
 html[data-tema="veludo"] .btn.secondary{background:#f4efe4;color:#0f4e5c;border-color:#175a6980}
 html[data-tema="veludo"] .btn.ghost{background:#f4efe4;color:#2a383e;border-color:#17232a45}
 html[data-tema="veludo"] .btn:disabled{opacity:1;background:#d3ccbb;color:#4c595d;border-color:#17232a2e;box-shadow:none}
@@ -129,7 +132,7 @@ window.addEventListener('load',()=>loadAll(false));
 // De 13/10 a 11/11/2026 ela registrava SEMPRE, com outro endereço (?v=17 contra o ?v= do app). Endereço diferente
 // é service worker novo: ele assumia, o app (que recarrega quando o service worker muda) reiniciava, registrava o
 // dele de volta e reiniciava de novo. A aba Estoque aparecia um instante e o app voltava pro Painel, sempre.
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.getRegistration().then((r)=>r||navigator.serviceWorker.register('./sw.js?v=24')).catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.getRegistration().then((r)=>r||navigator.serviceWorker.register('./sw.js?v=25')).catch(()=>{}));
 </script>
 </body>
 </html>

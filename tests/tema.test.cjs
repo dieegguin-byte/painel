@@ -138,7 +138,7 @@ test('trocar de tema: desenrola onde dá, troca na hora onde não dá', () => {
   const fonte = source.match(/function desenrolar\(trocar\) \{[\s\S]*?\n\}/)[0];
   const rodar = (comRecurso, animacaoDesligada) => {
     const passos = [];
-    const documento = comRecurso ? { startViewTransition: (g) => { passos.push('pano'); g(); return { ready: Promise.reject(new Error('tela apagada')) }; } } : {};
+    const documento = comRecurso ? { startViewTransition: (g) => { passos.push('pano'); g(); return { ready: Promise.reject(new Error('tela apagada')), finished: Promise.resolve(), skipTransition() {} }; }, addEventListener() {}, removeEventListener() {} } : {};
     const desenrolar = new Function('document', 'window', 'ReactDOM', `${fonte}; return desenrolar;`)(documento, { matchMedia: () => ({ matches: animacaoDesligada }) }, { flushSync: (g) => { passos.push('junto'); g(); } });
     desenrolar(() => passos.push('trocou'));
     return passos;
@@ -146,4 +146,57 @@ test('trocar de tema: desenrola onde dá, troca na hora onde não dá', () => {
   assert.deepEqual(rodar(false, false), ['trocou']);
   assert.deepEqual(rodar(true, true), ['trocou']);
   assert.deepEqual(rodar(true, false), ['pano', 'junto', 'trocou'], 'a tela nova tem de estar pronta antes de o pano descer');
+});
+
+test('trocar de tema: encostar o dedo com o pano descendo termina o pano, e depois dele o toque é só do app', async () => {
+  const fonte = source.match(/function desenrolar\(trocar\) \{[\s\S]*?\n\}/)[0];
+  const ouvindo = new Map(); let pulou = 0, terminar;
+  const documento = {
+    startViewTransition: (g) => { g(); return { ready: Promise.resolve(), finished: new Promise((ok) => { terminar = ok; }), skipTransition: () => { pulou++; } }; },
+    addEventListener: (tipo, fn, opcoes) => { assert.equal(opcoes.once, true); ouvindo.set(tipo, fn); },
+    removeEventListener: (tipo, fn) => { if (ouvindo.get(tipo) === fn) ouvindo.delete(tipo); },
+  };
+  new Function('document', 'window', 'ReactDOM', `${fonte}; return desenrolar;`)(documento, { matchMedia: () => ({ matches: false }) }, { flushSync: (g) => g() })(() => {});
+  ouvindo.get('pointerdown')();
+  assert.equal(pulou, 1);
+  terminar(); await new Promise((ok) => setImmediate(ok));
+  assert.equal(ouvindo.size, 0, 'o ouvido do toque tem de sair quando o pano acaba');
+});
+
+test('trocar de tema: o veludo espera as imagens no máximo 1,5 s, e o último toque é o que vale', async () => {
+  const fonte = source.match(/let pedidoDeTema = 0;\nasync function escolherTema\([\s\S]*?\n\}/)[0];
+  const montar = (pronto) => {
+    const trocas = [], esperas = [];
+    const escolher = new Function('prepararVeludo', 'desenrolar', 'setTimeout', `${fonte}; return escolherTema;`)(() => pronto, (g) => g(), (fn, ms) => { esperas.push([ms, fn]); });
+    return { trocas, esperas, escolher: (id) => escolher(id, () => trocas.push(id)) };
+  };
+  const rapido = montar(Promise.resolve()); await rapido.escolher('veludo'); assert.deepEqual(rapido.trocas, ['veludo']);
+  const marrom = montar(new Promise(() => {})); await marrom.escolher('marrom'); assert.deepEqual(marrom.trocas, ['marrom'], 'os outros temas não esperam nada');
+  const lento = montar(new Promise(() => {})); const espera = lento.escolher('veludo');
+  assert.deepEqual(lento.trocas, []); assert.equal(lento.esperas[0][0], 1500); lento.esperas[0][1](); await espera; assert.deepEqual(lento.trocas, ['veludo']);
+  const mudou = montar(new Promise(() => {})); const primeira = mudou.escolher('veludo'); await mudou.escolher('marca'); mudou.esperas[0][1](); await primeira;
+  assert.deepEqual(mudou.trocas, ['marca']);
+});
+
+test('veludo e linho: nenhum estado de card perde a cor', () => {
+  // A primeira versão zerava --tira na regra do retalho, que pesa mais que as de estado: atrasado, ligado e funil saíam iguais.
+  const cor = (r) => /(?:^|;)--(?:tira|tinge):/.test(r.corpo), fraca = (r) => r.sel.trim().startsWith(':where(');
+  const zeram = regrasDoVeludo.filter((r) => /--ti(?:ra|nge):#0000/.test(r.corpo) && !fraca(r));
+  for (const r of zeram) assert.match(r.sel, /\.cor-hoje|\.decidida/, `${r.sel.slice(0, 90)}: o "sem cor" só pode estar no :where() ou num estado próprio`);
+  assert.ok(regrasDoVeludo.findIndex((r) => cor(r) && fraca(r)) < regrasDoVeludo.findIndex((r) => cor(r) && !fraca(r)), 'o "sem cor" vem antes das cores');
+  // todo `.card.estado{border-left-color}` do app tem a cor dele no veludo
+  const doTema = regrasDoVeludo.filter(cor).map((r) => r.sel).join(' ');
+  const base = css.slice(0, css.indexOf('/* TEMA VELUDO E LINHO'));
+  const cards = 'compromisso-card|agenda-dia-card|funil-item|rotina-item|proposta-item|pessoal-item|encaixe-item|mat-loja|lead-item|contador-agua';
+  const estados = new Set([...base.matchAll(new RegExp(`\\.(?:${cards})\\.([\\w-]+)(?=[,{])[^{}]*\\{[^}]*border(?:-left)?-color:`, 'g'))].map((m) => m[1]));
+  assert.ok(estados.size >= 12, `achei só ${[...estados]}`);
+  const semCor = new Set(['cor-media', 'ligado']); // média é a cor de base do card; ligado é conferido logo abaixo
+  assert.deepEqual([...estados].filter((e) => !semCor.has(e) && !new RegExp(`\\.${e}(?![\\w-])`).test(doTema)), [], 'estado de card sem cor no veludo');
+  assert.match(doTema, /\.compromisso-card\.ligado/);
+  assert.match(regrasDoVeludo.find((r) => cor(r) && /\.compromisso-card\.ligado$/.test(r.sel.trim())).corpo, /--tira:var\(--liga\);--tinge:color-mix/, 'card ligado divide a mesma cor');
+});
+
+test('veludo e linho: o segundo toque do botão que confirma muda de cor', () => {
+  const ordem = (sel) => regrasDoVeludo.findIndex((r) => r.sel.trim() === sel);
+  assert.ok(ordem('.primary') >= 0 && ordem('.primary.confirmando') > ordem('.primary'));
 });

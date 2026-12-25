@@ -84,7 +84,11 @@
    vem com `atualiza_calado`: se ja ha na barra um aviso da mesma tag que tocou (`data.tocou`), o novo so troca o texto,
    sem som nem vibracao. Sem aviso na barra (ele tirou sem beber, o primeiro se perdeu ou chegou atrasado), toca. O
    primeiro de cada serie (3h depois do copo, e todo dia as 08:00) vem sem o sinal e toca sempre. */
-const VERSAO = 'tb-atendimento-v30'; // v26 (18/10/2026): não apaga o transformers-cache (Whisper da Caixa)
+/* v31 (25/12/2026): LETRA E PANO DO TEMA SAEM DO APARELHO. Eles iam na rede primeiro, sem o limite de 4 s da pagina. Com sinal
+   que aceita e nao responde, o app abria com a copia dele e ficava sem letra e sem imagem (medido: 12 s e nada, com tudo
+   guardado). Agora a copia guardada sai na hora e a rede so e usada na primeira vez. Mudou o desenho de uma imagem de
+   `tema/` ou de uma letra de `fonts/`? Troque o nome do arquivo ou suba a VERSAO, senao o celular fica com a velha. */
+const VERSAO = 'tb-atendimento-v31'; // v26 (18/10/2026): não apaga o transformers-cache (Whisper da Caixa)
 // Cache do app já compilado pelo Babel (quem grava e faz a faxina dele é o nova.html, pela chave do hash do fonte).
 const CACHE_COMPILADO = 'tb-babel-v1';
 // Sem segredo aqui de proposito: este arquivo e publico. O que autentica o recibo e o proprio id, que
@@ -202,6 +206,18 @@ self.addEventListener('fetch', (e) => {
 
   // Supabase e qualquer outra origem: passa direto, sem cache (dado nunca fica no SW).
   if (url.origin !== location.origin) return;
+
+  // LETRA E PANO DO TEMA: copia primeiro (v31, motivo no alto deste arquivo).
+  if (/\/(fonts\/[^/]+\.woff2|tema\/.+\.webp)$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const guardado = await caches.match(req);
+      if (guardado && guardado.ok) return guardado;
+      const resp = await fetch(req);
+      if (resp && resp.ok) { const copia = resp.clone(); e.waitUntil(caches.open(VERSAO).then((c) => c.put(req, copia)).catch(() => {})); }
+      return resp;
+    })());
+    return;
+  }
 
   // Proprio site: network-first, cache como rede de seguranca - mas so resposta BOA entra no cache.
   //
