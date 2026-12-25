@@ -742,6 +742,13 @@ button.sutil{opacity:.55;font-size:14px}
 .esqueleto{display:flex;flex-direction:column;gap:10px;padding:6px 0}
 .esqueleto span{display:block;height:54px;border-radius:12px;background:linear-gradient(100deg,var(--c-ffffff08) 30%,var(--c-ffffff17) 50%,var(--c-ffffff08) 70%);background-size:250% 100%;animation:esqueletoBrilho 1.3s linear infinite}
 .esqueleto span:nth-child(2){width:86%}.esqueleto span:nth-child(3){width:64%}
+.ficha-sem-rede{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--c-48221e);border:1px solid var(--c-8f4d44);color:var(--c-ffd8d2);font-size:14px;line-height:1.35}
+/* Idade do que está na tela (25/12/2026): acima da barra de baixo, à esquerda do + */
+.faixa-salvo{position:fixed;left:12px;right:72px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:155;width:fit-content;max-width:420px;padding:9px 14px;border-radius:14px;background:var(--surface2);border:1px solid var(--line2);color:var(--cream);font-size:14px;line-height:1.35;box-shadow:0 8px 22px var(--c-0009);animation:faixaEntra .3s ease-out backwards}
+@keyframes faixaEntra{from{opacity:0;transform:translateY(8px)}}
+.faixa-salvo b{display:block;font-weight:650}.faixa-salvo span{display:block;margin-top:2px}
+.faixa-salvo.sem-sinal{background:var(--c-48221e);border-color:var(--c-8f4d44);color:var(--c-ffd8d2)}
+@media(min-width:851px){.faixa-salvo{left:auto;right:84px;bottom:24px}}
 .barra-carregando{position:fixed;top:0;left:0;right:0;height:2px;z-index:1500;overflow:hidden;pointer-events:none}
 .barra-carregando::before{content:"";display:block;width:40%;height:100%;background:linear-gradient(90deg,transparent,var(--c-ff9a5c),transparent);animation:barraCarregando 1.1s ease-in-out infinite}
 /* 7. Cabeçalho compacto: aparece de vidro no topo quando o título grande sai da tela */
@@ -3157,13 +3164,82 @@ const PIN_HASH_LOCAL = "tb-novo-pin-hash";
 // funções definePin/tryPin continuam inteiras logo abaixo — não viraram código morto por descuido, estão
 // de pé de propósito pra essa volta ser um caractere, sem ele precisar redefinir PIN nenhum.
 const PIN_LIGADO = false;
-function lerCacheOffline() {
+// ABRIR COM O QUE JÁ ESTAVA SALVO (25/12/2026). A sessão vale 1 hora, então quem abre o app de manhã está sempre com ela
+// vencida: o app esperava a rede renovar a sessão E baixar tudo antes de mostrar qualquer coisa. Medido num celular de
+// teste com os dados do tamanho real:
+//   · com sinal: 2,3 a 5,8 s dizendo "Nenhum compromisso hoje" antes de os compromissos aparecerem;
+//   · sem sinal e com a sessão valendo: 7 s dizendo a mesma coisa, até a rede desistir;
+//   · sem sinal e com a sessão vencida (o caso da estrada): parado em "Preparando a central…" uns 30 s e depois a tela de
+//     login, com a agenda e os telefones guardados no aparelho e sem jeito de ver.
+// Agora a última carga guardada vai pra tela na hora, com uma faixa dizendo de quando ela é, e a carga nova entra por
+// cima quando chega. Só vê a cópia o mesmo login que a gravou (`de`), e só com a sessão dele ainda guardada no aparelho.
+function lerCacheOffline(usuario) {
   try {
     const bruto = window.localStorage.getItem(CACHE_OFFLINE);
     if (!bruto) return null;
     const salvo = JSON.parse(bruto);
+    if (salvo && salvo.de && usuario && salvo.de !== usuario) return null;
     return salvo && salvo.pacote ? salvo : null;
   } catch (e) { return null; }
+}
+// Campos que só o relatório de anúncio usa: nenhuma tela lê, e eram 13% do tamanho da cópia.
+const SO_DO_ANUNCIO = /^(landing_page|origem_.+|utm_.+|gclid|gbraid|wbraid)$/;
+// O navegador guarda uns 5 MB por site e a cópia já passou de 3. Quando não couber, sai o TEXTO comprido do que já acabou
+// (serviço encerrado, lançamento pago há mais de 4 meses). Nenhuma linha e nenhum valor sai: sem sinal, o saldo e as
+// contas continuam batendo. Antes, passar do limite deixava a cópia velha parada pra sempre, sem aviso.
+function guardarCacheOffline(pacote, usuario) {
+  const gravar = (p) => window.localStorage.setItem(CACHE_OFFLINE, JSON.stringify({ em: Date.now(), de: usuario || null, pacote: p }));
+  const leve = { ...pacote, services: (pacote.services || []).map((s) => Object.fromEntries(Object.entries(s).filter(([campo]) => !SO_DO_ANUNCIO.test(campo)))) };
+  try { gravar(leve); return "inteira"; } catch (e) { /* não coube: segue pra versão enxuta */ }
+  const curto = (t, n) => (typeof t === "string" && t.length > n ? t.slice(0, n) : t);
+  const corte = somarDias(hojeISO(), -120);
+  try {
+    gravar({ ...leve,
+      services: leve.services.map((s) => (STATUS_VIVOS.includes(s.status) ? s : { ...s, proxima_acao: curto(s.proxima_acao, 160), descricao: curto(s.descricao, 160) })),
+      finances: (leve.finances || []).map((f) => ((f.data || "") >= corte || f.status === "a_pagar" || f.status === "a_receber" ? f : { ...f, descricao: curto(f.descricao, 80) })),
+      agendaHistorico: (leve.agendaHistorico || []).filter((a) => (a.data || "") >= corte),
+      mural: (leve.mural || []).slice(0, 20),
+    });
+    return "enxuta";
+  } catch (e) { return null; } // aparelho sem espaço: segue com a cópia que já tinha
+}
+// Quem está com a sessão guardada neste aparelho, lido sem rede (vale mesmo vencida). O login recusado de verdade apaga
+// a sessão guardada; falta de sinal, não. É o que separa "sem sinal" de "precisa entrar de novo".
+function usuarioGuardado() {
+  try {
+    const s = JSON.parse(window.localStorage.getItem(`sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`) || "null");
+    return (s && s.refresh_token && s.user && s.user.id) || null;
+  } catch (e) { return null; }
+}
+// NADA É GRAVADO EM CIMA DA CÓPIA GUARDADA. Enquanto ela está na tela, um Feito ou um Paguei seria dado num card que pode
+// já ter mudado. O pedido de gravação volta recusado com uma frase que diz o que fazer, e cada tela mostra a frase como já
+// mostra qualquer erro de gravação. Leitura, login, arquivo e aviso passam. A trava cai quando a carga nova chega, quando
+// ela falha ou em 20 s, o que vier primeiro: sinal ruim não pode deixar o app sem gravar.
+const TRAVA_DO_SALVO = { motivo: null, desde: 0 };
+const TRAVA_DO_SALVO_MS = 20000;
+function travarSalvo(motivo) { TRAVA_DO_SALVO.motivo = motivo; TRAVA_DO_SALVO.desde = Date.now(); }
+function recusaPeloSalvo(alvo, opcoes) {
+  const metodo = String((opcoes && opcoes.method) || "GET").toUpperCase();
+  const url = String((alvo && alvo.url) || alvo);
+  if (metodo === "GET" || metodo === "HEAD" || !url.includes("/rest/v1/") || url.includes("/rest/v1/rpc/")) return null;
+  // Sem a sessão confirmada o pedido sai só com a chave pública do app: o banco responde "certo" e não muda linha nenhuma.
+  const cabecalhos = opcoes && opcoes.headers;
+  const semLogin = !!(cabecalhos && typeof cabecalhos.get === "function") && String(cabecalhos.get("Authorization") || SUPABASE_KEY).endsWith(SUPABASE_KEY);
+  const { motivo, desde } = TRAVA_DO_SALVO;
+  if (semLogin || motivo === "sem-sinal") return "sem sinal, nada foi gravado. Tente de novo quando o sinal voltar.";
+  return motivo === "atualizando" && Date.now() - desde <= TRAVA_DO_SALVO_MS ? "o app ainda está atualizando. Toque de novo em um instante." : null;
+}
+function fetchDoApp(alvo, opcoes) {
+  const recusa = recusaPeloSalvo(alvo, opcoes);
+  if (!recusa) return fetch(alvo, opcoes);
+  return Promise.resolve(new Response(JSON.stringify({ code: "TB_SALVO", message: recusa, details: null, hint: null }), { status: 409, headers: { "Content-Type": "application/json" } }));
+}
+// O CLIENTE DE CADA SERVIÇO É LIGADO AQUI (25/12/2026). Antes cada serviço vinha do banco com os dados do cliente
+// repetidos dentro (230 KB por carga), e a lista de clientes vinha inteira ao lado. Cópia guardada antes disto já traz o
+// cliente dentro do serviço e fica como está.
+function comClientes(servicos, clientes) {
+  const porId = new Map((clientes || []).map((c) => [c.id, c]));
+  return (servicos || []).map((s) => (s.clientes !== undefined ? s : { ...s, clientes: porId.get(s.cliente_id) || null }));
 }
 // Idade do dado em palavra de gente — "agora", "há 3h", "ontem". Mostrar a hora crua faria ele ter que
 // calcular de cabeça no meio da rua.
@@ -4781,6 +4857,12 @@ function Home() {
   const [recargaN, setRecargaN] = useState(0);
   // Quando não é null, a tela está mostrando a última carga guardada no aparelho (sem sinal).
   const [offlineDesde, setOfflineDesde] = useState(null);
+  // Abertura com a cópia guardada na tela (ver ABRIR COM O QUE JÁ ESTAVA SALVO): de quando ela é; se a sessão guardada
+  // ainda não foi confirmada pela rede; e se a primeira carga falhou sem haver cópia nenhuma.
+  const [salvoDesde, setSalvoDesde] = useState(null);
+  const [sessaoPendente, setSessaoPendente] = useState(false);
+  const [cargaFalhou, setCargaFalhou] = useState(false);
+  const copiaNaTela = React.useRef(null); // { em } enquanto o que está na tela é a cópia guardada
   // CONFERÊNCIA AUTOMÁTICA PAUSADA EM 15/09/2026 (Diego, após a análise do Claude). A única regra do monitor
   // (SERVICO_PRONTO v1) lista exatamente o que o card "Prontos para entregar" do Painel já mostra. O job
   // `bahia-conferencia-pronto-v1` foi pausado no banco e a leitura saiu daqui, para o app não consultar a cada
@@ -4852,12 +4934,27 @@ function Home() {
     async function boot() {
       for (let i = 0; i < 80 && !window.supabase; i++) await new Promise((resolve) => window.setTimeout(resolve, 100));
       if (!window.supabase) { if (!cancelled) { setBooting(false); notify("Não foi possível carregar a conexão de dados.", "error"); } return; }
-      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: fetchDoApp } });
       if (cancelled) return;
       setDb(client);
-      const { data } = await client.auth.getSession();
-      if (!cancelled) setSession(data.session || null);
-      const listener = client.auth.onAuthStateChange((_event, next) => setSession(next || null));
+      // Sessão vencida: o getSession vai à rede renovar. Não respondeu num piscar, o app abre com a cópia guardada.
+      const pedidoSessao = client.auth.getSession();
+      const respondeu = await Promise.race([pedidoSessao.then(() => true, () => true), new Promise((ok) => window.setTimeout(() => ok(false), 60))]);
+      if (!respondeu && !cancelled && usuarioGuardado() && mostrarSalvo(usuarioGuardado())) setSessaoPendente(true);
+      const { data } = await pedidoSessao;
+      if (cancelled) return;
+      setSession(data.session || null);
+      if (data.session) setSessaoPendente(false); // a trava da cópia continua até a carga nova entrar (ver loadAll)
+      else if (!usuarioGuardado()) largarSalvo(); // login recusado de verdade: tela de entrar
+      else if (copiaNaTela.current || mostrarSalvo(usuarioGuardado())) {
+        // Voltou vazia mas continua guardada no aparelho = faltou sinal, não faltou login (ver usuarioGuardado).
+        setSessaoPendente(true); travarSalvo("sem-sinal"); setOfflineDesde(copiaNaTela.current.em); setSalvoDesde(null);
+      }
+      const listener = client.auth.onAuthStateChange((evento, next) => {
+        setSession(next || null);
+        if (next) { setSessaoPendente(false); if (TRAVA_DO_SALVO.motivo === "sem-sinal") travarSalvo("atualizando"); }
+        else if (evento === "SIGNED_OUT") largarSalvo();
+      });
       authSub = listener.data.subscription;
       setBooting(false);
     }
@@ -4871,7 +4968,7 @@ function Home() {
   // mais que remendar os vinte lugares que leem esse campo: nenhum deles pode receber algo que não seja lista.
   const aplicarPacote = useCallback((p) => {
     setInbox((p.inbox || []).map((item) => ({ ...item, conversa: comoLista(item.conversa) })));
-    setCustomers(p.customers || []); setServices(p.services || []);
+    setCustomers(p.customers || []); setServices(comClientes(p.services, p.customers));
     lembrarWhatsappComum(p.customers, { recomecar: true });
     setAppointments(comConta(comTituloVisivel(p.appointments, p.pessoais), p.finances)); setFinances(p.finances || []); setRotinas(p.rotinas || []);
     setFornecedores(p.fornecedores || []); setPessoais(p.pessoais || []); setAgendaHistorico(p.agendaHistorico || []);
@@ -4896,14 +4993,55 @@ function Home() {
 
   const ordemCargas = React.useRef(null);
   if (!ordemCargas.current) ordemCargas.current = criarOrdemDeCargas();
+  // Põe a cópia guardada na tela, uma vez, e só enquanto nenhuma carga entrou. Não conta como carga (ordemCargas): se a
+  // rede falhar, o caminho de "sem conexão" continua sabendo que nada novo chegou.
+  const jaTentouSalvo = React.useRef(false);
+  const mostrarSalvo = useCallback((usuario) => {
+    if (jaTentouSalvo.current || ordemCargas.current.jaAplicou()) return false;
+    jaTentouSalvo.current = true;
+    const guardado = lerCacheOffline(usuario);
+    if (!guardado) return false;
+    copiaNaTela.current = { em: guardado.em };
+    travarSalvo("atualizando");
+    aplicarPacote(guardado.pacote); setSalvoDesde(guardado.em);
+    return true;
+  }, [aplicarPacote]);
+  // Saiu ou o login foi recusado: o que estava na tela era de quem saiu.
+  const largarSalvo = useCallback(() => {
+    copiaNaTela.current = null; jaTentouSalvo.current = true;
+    travarSalvo(null); setSalvoDesde(null); setOfflineDesde(null); setSessaoPendente(false);
+  }, []);
+  // Voltou o sinal com a sessão ainda por confirmar: pergunta de novo na hora (sozinho, o login só tenta a cada 30 s).
+  const confirmarSessao = useCallback(async () => {
+    if (!db) return;
+    const { data } = await db.auth.getSession();
+    if (data.session) { setSession(data.session); setSessaoPendente(false); travarSalvo("atualizando"); }
+    else if (!usuarioGuardado()) largarSalvo();
+  }, [db, largarSalvo]);
+  useEffect(() => {
+    if (!sessaoPendente || booting) return;
+    const aoVoltar = () => { if (document.visibilityState === "visible") confirmarSessao(); };
+    window.addEventListener("online", confirmarSessao); document.addEventListener("visibilitychange", aoVoltar);
+    return () => { window.removeEventListener("online", confirmarSessao); document.removeEventListener("visibilitychange", aoVoltar); };
+  }, [sessaoPendente, booting, confirmarSessao]);
+  // Guardar a cópia é escrever uns 3 MB de uma vez: espera a tela nova aparecer, e numa rajada só a última é escrita.
+  const guardarDepois = React.useRef(null);
+  const guardarCopia = useCallback((pacote, usuario) => {
+    const ocioso = window.requestIdleCallback ? (f) => window.requestIdleCallback(f, { timeout: 2000 }) : (f) => window.setTimeout(f, 400);
+    const cancelar = window.requestIdleCallback ? window.cancelIdleCallback.bind(window) : window.clearTimeout.bind(window);
+    if (guardarDepois.current != null) cancelar(guardarDepois.current);
+    guardarDepois.current = ocioso(() => { guardarDepois.current = null; guardarCacheOffline(pacote, usuario); });
+  }, []);
   // `opcoes.deFora`: só o canal vivo, a volta ao primeiro plano e a rede de volta passam (ver recarregarLogo).
   // Qualquer outra chamada (depois de gravar, botão Atualizar, puxar pra atualizar) conta como carga do próprio app.
   const loadAll = useCallback(async (opcoes) => {
     if (demo) {
       setInbox(demoInbox.map((item) => ({ ...item, conversa: comoLista(item.conversa) }))); setCustomers(demoCustomers); setServices(demoServices); setAppointments(comConta(comTituloVisivel(demoAppointments, demoPessoais), demoFinance)); setFinances(demoFinance); setRotinas(demoRotinas); setFornecedores(demoFornecedores); setPessoais(demoPessoais); setAgendaHistorico(demoAgendaHistorico); setEstoque(demoEstoque); setAvisos(demoAvisos); setAtividadeAgente(demoAtividadeAgente); setDuvidasAgente(demoDuvidas); setPropostas(demoPropostas); setDividas(demoDividas); setProfissionais(demoProfissionais); setReferenciasMO(demoReferenciasMO); setMural(demoMural); setLoading(false); return;
     }
-    if (!db || !session) return;
-    setLoading(true);
+    if (!db || !session) { if (sessaoPendente && !booting) confirmarSessao(); return; }
+    setLoading(true); setCargaFalhou(false);
+    // Primeira carga desta abertura: os pedidos saem já e, enquanto não voltam, a cópia guardada vai pra tela.
+    if (!ordemCargas.current.jaAplicou()) window.setTimeout(() => mostrarSalvo(session.user.id), 20);
     const minhaCarga = ordemCargas.current.pedir(!!(opcoes && opcoes.deFora === true));
     let cx, cl, sv, ag, fn, rt, fo, ps, ds, ah, es, av, dv, pf, hs, da, pr, rm, mu, firstError;
     try {
@@ -4911,9 +5049,8 @@ function Home() {
         db.from("caixa_entrada").select("*").eq("processado", false).order("criado_em", { ascending: true }),
         // As cinco tabelas que crescem sem parar vêm por buscarTudo (ver CARGA SEM CORTE): a API corta em mil linhas.
         buscarTudo(() => db.from("clientes").select("*", { count: "exact" }).order("nome", { ascending: true }).order("id", { ascending: true })),
-        // `endereco` entrou em 23/08/2026: sem ele o botão de rota do compromisso só teria a
-        // cidade, e "Luziânia" não leva ninguém à casa do cliente.
-        buscarTudo(() => db.from("servicos").select("*,clientes(id,nome,telefone,cidade,endereco,obs,latitude,longitude,localizacao_confianca),profissional_cadastro:profissionais!servicos_profissional_id_fkey(id,nome)", { count: "exact" }).order("criado_em", { ascending: false }).order("id", { ascending: true })),
+        // O cliente de cada serviço (nome, telefone, endereço, ponto no mapa) é ligado em comClientes, pela lista ao lado.
+        buscarTudo(() => db.from("servicos").select("*,profissional_cadastro:profissionais!servicos_profissional_id_fkey(id,nome)", { count: "exact" }).order("criado_em", { ascending: false }).order("id", { ascending: true })),
         db.from("agenda").select("*").eq("status", "planejado").order("data", { ascending: true }).order("hora", { ascending: true }),
         buscarTudo(() => db.from("financeiro").select("*", { count: "exact" }).order("data", { ascending: false }).order("id", { ascending: true })),
         db.from("rotinas").select("*").eq("ativo", true).order("criado_em", { ascending: true }),
@@ -4984,20 +5121,27 @@ function Home() {
     if (!ordemCargas.current.vale(minhaCarga)) return;
     // SEM SINAL: em vez de tela vazia, abre com a última carga guardada e avisa a idade dela.
     if (firstError) {
-      const guardado = lerCacheOffline();
+      jaTentouSalvo.current = true; travarSalvo(null); setSalvoDesde(null);
+      // A cópia já está na tela desde a abertura: só troca a faixa. Reler e desenhar de novo daria o mesmo resultado.
+      if (copiaNaTela.current) { setOfflineDesde(copiaNaTela.current.em); setLoading(false); return; }
+      const guardado = lerCacheOffline(session.user.id);
       // A RECARGA FALHOU COM O APP JÁ ABERTO (11/11/2026): a tela fica como está e só ganha a faixa de sem conexão.
       // Antes o pacote guardado era posto por cima; ele é da última carga boa, de ANTES do toque, e o card que o
       // Diego tinha acabado de resolver voltava pra tela como se o Feito não tivesse valido (valeu: a gravação
       // passou, só a recarga é que caiu). O pacote guardado só entra na abertura, quando ainda não há nada na tela.
       if (guardado) { if (!ordemCargas.current.jaAplicou()) aplicarPacote(guardado.pacote); setOfflineDesde(guardado.em); setLoading(false); return; }
+      if (!ordemCargas.current.jaAplicou()) setCargaFalhou(true);
       notify(`Erro ao carregar: ${firstError.message}`, "error"); setLoading(false); return;
     }
+    const primeiraDaAbertura = !ordemCargas.current.jaAplicou();
     ordemCargas.current.aplicar(minhaCarga);
     setOfflineDesde(null);
+    copiaNaTela.current = null; travarSalvo(null); setSalvoDesde(null);
     const pacote = { inbox: cx.data || [], customers: cl.data || [], services: sv.data || [], appointments: ag.data || [], finances: fn.data || [], rotinas: rt.data || [], fornecedores: fo.data || [], pessoais: ps.data || [], distancias: ds?.data || [], agendaHistorico: ah?.data || [], estoque: es?.data || [], avisos: av?.data || [], dividas: dv.data || [], profissionais: pf?.data || [], atividadeAgente: hs?.data || [], duvidasAgente: da?.data || [], propostas: pr?.data || [], referenciasMO: rm?.data || [], mural: mu?.data || [] };
     aplicarPacote(pacote);
     // Link direto pra um card que já saiu da agenda (feito, cancelado): antes o app ficava no Painel calado.
-    if (IR_INICIAL === "card" && IR_ID && !(pacote.appointments || []).some((a) => String(a.id) === IR_ID)) {
+    // Vale também pro card que abriu pela cópia guardada (FOCO.chegada) e que a carga nova mostrou que já saiu.
+    if ((IR_INICIAL === "card" || (primeiraDaAbertura && FOCO.chegada === IR_ID)) && IR_ID && !(pacote.appointments || []).some((a) => String(a.id) === IR_ID)) {
       consumirIrInicial();
       db.from("agenda").select("status,titulo").eq("id", IR_ID).maybeSingle().then(({ data }) => {
         notify(data ? `Esse card não está mais na agenda (${data.status}): ${String(data.titulo || "").slice(0, 80)}` : "O card desse link não existe mais.", "info");
@@ -5010,10 +5154,10 @@ function Home() {
     // com isso em vez de tela vazia — o Diego trabalha em Valparaíso, Novo Gama e Riacho Fundo, onde cair
     // sinal é rotina. Só leitura: gravação offline ficaria numa fila que duplicaria compromisso e bateria
     // nas travas do banco depois, sem ele ver o erro.
-    if (!firstError) { try { window.localStorage.setItem(CACHE_OFFLINE, JSON.stringify({ em: Date.now(), pacote })); } catch (e) { /* aparelho sem espaço: segue sem cache */ } }
+    guardarCopia(pacote, session.user.id);
     setLoading(false);
     setRecargaN((n) => n + 1);
-  }, [db, demo, notify, session, aplicarPacote]);
+  }, [db, demo, notify, session, sessaoPendente, booting, aplicarPacote, mostrarSalvo, confirmarSessao, guardarCopia]);
   // O gesto de puxar pra atualizar (fora do React) chama isto.
   useEffect(() => { window.__tbAtualizar = loadAll; return () => { if (window.__tbAtualizar === loadAll) window.__tbAtualizar = null; }; }, [loadAll]);
 
@@ -5119,8 +5263,10 @@ function Home() {
   }, [tab]);
 
   useEffect(() => { if (demo || session) loadAll(); }, [demo, session, loadAll]);
-  useEffect(() => { if (!demo && session && db) transcreverAudiosAtrasados(db, notify); }, [demo, session, db, notify]);
-  useEffect(() => { if (!demo && session && db) limparSobrasDaCaixa(db); }, [demo, session, db]);
+  // As duas esperam a primeira carga (25/12/2026): não disputam o sinal com ela nem gravam por cima da cópia guardada.
+  const jaCarregou = recargaN > 0;
+  useEffect(() => { if (!demo && session && db && jaCarregou) transcreverAudiosAtrasados(db, notify); }, [demo, session, db, notify, jaCarregou]);
+  useEffect(() => { if (!demo && session && db && jaCarregou) limparSobrasDaCaixa(db); }, [demo, session, db, jaCarregou]);
 
   // O APP EM TEMPO REAL (recado de 04/09: "compromisso gravado na fonte oficial e ainda assim não
   // aparece"). O Classic grava direto no Supabase; até aqui o app só via isso se o Diego lembrasse de
@@ -5801,8 +5947,10 @@ function Home() {
   }, []);
 
 
-  if (booting) return <div className="loading-screen"><div className="brand-seal">TB</div><p>Preparando a central…</p></div>;
-  if (!session && !demo) return <div className="login-screen"><div className="login-card"><div className="brand-seal">TB</div><p className="kicker">NOVA CENTRAL OPERACIONAL</p><h1>Tapeçaria Bahia</h1><p>Um ambiente separado para Diego e Claude trabalharem na mesma fila, sem apagar, duplicar ou perder o próximo passo.</p>{compartilhamentoGuardado && <div className="success-box" style={{ marginBottom: 14, textAlign: "left" }}><b>Chegou um compartilhamento.</b><br />Está <b>guardado no aparelho</b> e ainda NÃO foi salvo na Caixa. Entre na sua conta que ele sobe sozinho.</div>}{loginSent ? <div className="success-box">Link enviado. Abra seu e-mail neste aparelho.</div> : <><label>E-mail de acesso<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" onKeyDown={(event) => event.key === "Enter" && sendMagicLink()} /></label><button className="primary" onClick={sendMagicLink} disabled={busy || !email.trim()}>Enviar link de acesso</button></>}<button className="ghost demo-button" onClick={() => setDemo(true)}>Ver demonstração do novo site</button></div></div>;
+  // A cópia guardada abre o app antes de a rede confirmar a sessão, e segura ele aberto quando não há sinal pra confirmar.
+  const abertoPelaCopia = sessaoPendente && (salvoDesde != null || offlineDesde != null);
+  if (booting && !abertoPelaCopia) return <div className="loading-screen"><div className="brand-seal">TB</div><p>Preparando a central…</p></div>;
+  if (!session && !demo && !abertoPelaCopia) return <div className="login-screen"><div className="login-card"><div className="brand-seal">TB</div><p className="kicker">NOVA CENTRAL OPERACIONAL</p><h1>Tapeçaria Bahia</h1><p>Um ambiente separado para Diego e Claude trabalharem na mesma fila, sem apagar, duplicar ou perder o próximo passo.</p>{compartilhamentoGuardado && <div className="success-box" style={{ marginBottom: 14, textAlign: "left" }}><b>Chegou um compartilhamento.</b><br />Está <b>guardado no aparelho</b> e ainda NÃO foi salvo na Caixa. Entre na sua conta que ele sobe sozinho.</div>}{loginSent ? <div className="success-box">Link enviado. Abra seu e-mail neste aparelho.</div> : <><label>E-mail de acesso<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="seu@email.com" onKeyDown={(event) => event.key === "Enter" && sendMagicLink()} /></label><button className="primary" onClick={sendMagicLink} disabled={busy || !email.trim()}>Enviar link de acesso</button></>}<button className="ghost demo-button" onClick={() => setDemo(true)}>Ver demonstração do novo site</button></div></div>;
   if (!demo && pinState === "checking") return <div className="loading-screen"><div className="brand-seal">TB</div><p>Verificando o bloqueio…</p></div>;
   // Falha fechada: não deu pra verificar o bloqueio e não existe hash guardado neste aparelho — não abre.
   if (!demo && pinState === "bloqueado") return <div className="login-screen"><div className="login-card"><div className="brand-seal">TB</div><p className="kicker">BLOQUEADO</p><h1>Não deu pra verificar o PIN</h1><p>A central não conseguiu ler a configuração de bloqueio e este aparelho ainda não tem o PIN guardado. Conecte à internet uma vez e abra de novo — depois disso ele passa a funcionar offline.</p><button className="primary" onClick={() => window.location.reload()}>Tentar de novo</button></div></div>;
@@ -5839,6 +5987,7 @@ function Home() {
     // baixo renderizam da mesma lista. Menos código e sem observer brigando com o React.
     { id: "estoque", label: "Estoque", icon: "▦" },
   ];
+  const temDados = demo || salvoDesde != null || offlineDesde != null || recargaN > 0;
   // Item que aponta pra página própria sai do app; o resto continua trocando de aba aqui dentro.
   const irParaAba = (item) => { if (item.pagina) { window.location.href = item.pagina; return; } if (item.id !== tab) vibrar(8); setTab(item.id); setSelectedId(null); };
 
@@ -5860,10 +6009,11 @@ function Home() {
       {notice.kind === "ok" && <svg className="notice-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
       <span>{notice.text}</span></div>, document.body)}
     <div className="fundo-vivo" aria-hidden="true" />
-    {loading && <div className="barra-carregando" />}
+    {(loading || salvoDesde != null) && <div className="barra-carregando" />}
     {/* SEM SINAL: a tela precisa dizer que está velha, senão ele decide em cima de dado defasado sem saber.
-        Fica fixo no topo, acima de tudo, porque nesse estado nada mais na tela pode ser confiado às cegas. */}
-    {offlineDesde && <div className="notice error">Sem conexão — mostrando os dados baixados {idadeDoDado(offlineDesde)}. Dá pra consultar agenda, telefone e endereço, mas nada que você mudar agora será salvo.</div>}
+        Fica fixa embaixo, acima da barra (25/12/2026): no topo a caixa vermelha cobria o cabeçalho e o menu "⋯", e o botão
+        "Ajuste no app" cobria o texto dela. */}
+    <FaixaDoSalvo salvoDesde={salvoDesde} offlineDesde={offlineDesde} />
     <aside className="side-nav">
       <div className="side-brand"><div className="brand-seal small">TB</div><div><strong>Tapeçaria Bahia</strong><span>Central operacional</span></div></div>
       <nav>{nav.map((item) => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => irParaAba(item)}><i>{item.icon}</i><span>{item.label}</span>{item.count !== undefined && <b>{item.count}</b>}</button>)}</nav>
@@ -5907,6 +6057,9 @@ function Home() {
       {/* Uma barreira por aba (ver BarreiraDaAba lá embaixo): erro numa aba não leva a barra de abas junto.
           `key={tab}` zera a barreira na troca de aba — sem ele, a aba quebrada contaminaria a próxima. */}
       <BarreiraDaAba key={tab} nome={`A aba ${nav.find((item) => item.id === tab)?.label || tab}`}><div className={`aba-entra${abaAnterior.current.classe}`}>
+      {/* SEM DADO NENHUM AINDA (primeira vez neste aparelho): a tela diz que está carregando. Antes as abas abriam vazias
+          e o Painel afirmava "Nenhum compromisso hoje" enquanto a agenda ainda estava vindo. */}
+      {!temDados && tab !== "estoque" ? <SemDadosAinda falhou={cargaFalhou} onTentar={() => loadAll()} /> : <>
       {/* ESTOQUE DENTRO DO APP (Diego, 12/10/2026: "ao tocar nas abas às vezes abre uma página em branco e sai do app"):
           antes a aba trocava a página inteira por ./estoque.html; se ela não carregasse, ficava branco e sem volta.
           Agora é um quadro dentro da tela, e as outras abas continuam a um toque. */}
@@ -5926,6 +6079,7 @@ function Home() {
       {tab === "vales" && <ProfissionaisView finances={finances} services={services} profissionais={profissionais} referencias={referenciasMO} db={db} demo={demo} mode={mode} notify={notify} onChanged={loadAll} onOpenFicha={setFichaId} />}
       {tab === "clientes" && <CustomersView customers={customers} services={services} search={search} setSearch={setSearch} onOpenFicha={setFichaId} />}
       {tab === "fornecedores" && <FornecedoresView fornecedores={fornecedores} />}
+      </>}
       </div></BarreiraDaAba>
     </main>
     {/* BARRA COM 4 BOTÕES (Diego, 11/10/2026: "não ter esse tanto de abas... precisar apenas do Painel"). Painel,
@@ -5946,11 +6100,37 @@ function Home() {
     {calcAberta && <BarreiraDaAba nome="A calculadora" onFechar={() => setCalcAberta(false)}><CalculadoraRapida onFechar={() => setCalcAberta(false)} notify={notify} /></BarreiraDaAba>}
     {showGuia && <BarreiraDaAba nome="O guia da IA" onFechar={() => setShowGuia(false)}><GuiaModal db={db} demo={demo} notify={notify} onClose={() => setShowGuia(false)} /></BarreiraDaAba>}
     {compartilhamentoPendente && <ConfirmarCompartilhamento pendente={compartilhamentoPendente} customers={customers} onSalvar={salvarCompartilhamento} onFechar={fecharCompartilhamento} notify={notify} />}
-    {fichaId && <BarreiraDaAba nome="A ficha do cliente" onFechar={() => setFichaId(null)}><FichaModal db={db} demo={demo} notify={notify} clienteId={fichaId} fornecedores={fornecedores} onClose={() => setFichaId(null)} onChanged={loadAll} /></BarreiraDaAba>}
+    {fichaId && <BarreiraDaAba nome="A ficha do cliente" onFechar={() => setFichaId(null)}><FichaModal db={db} demo={demo} notify={notify} clienteId={fichaId} customers={customers} services={services} fornecedores={fornecedores} onClose={() => setFichaId(null)} onChanged={loadAll} /></BarreiraDaAba>}
     {explicar && <BarreiraDaAba nome="A explicação" onFechar={() => setExplicar(null)}><ExplicarModal db={db} demo={demo} notify={notify} item={explicar.item} kind={explicar.kind} onClose={() => setExplicar(null)} onDone={(patch) => { setExplicar(null); aplicarResolucao(patch); if (!demo) loadAll(); }} /></BarreiraDaAba>}
     {concluirAppt && <BarreiraDaAba nome="A conclusão do compromisso" onFechar={() => setConcluirAppt(null)}><ConcluirModal db={db} demo={demo} notify={notify} appt={concluirAppt} materiais={materiaisDoCompromisso(finances, concluirAppt.id)} fornecedores={fornecedores} services={services} svc={services.find((s) => s.id === concluirAppt.servico_id)} onClose={() => setConcluirAppt(null)} onDone={(patch) => { setConcluirAppt(null); aplicarResolucao(patch); if (!demo) loadAll(); }} /></BarreiraDaAba>}
     {addAgendaOpen && <BarreiraDaAba nome="O novo compromisso" onFechar={() => setAddAgendaOpen(false)}><AddAgendaModal appointments={agendaVisivel} avisos={avisos} db={db} demo={demo} notify={notify} onClose={() => setAddAgendaOpen(false)} onDone={() => { setAddAgendaOpen(false); loadAll(); }} /></BarreiraDaAba>}
   </div><FocoGlobal montar={montarCardDoLink} /><FaixaTranscricao /></CadastroProfissionaisCtx.Provider></AcoesAgendaCtx.Provider>;
+}
+
+// A faixa que diz a idade do que está na tela: cinza enquanto a carga nova não chega, vermelha quando não há sinal.
+// Ouve a rede sozinha pra trocar a frase sem redesenhar o app inteiro.
+const FAIXA_DEMORA_MS = 8000;
+function FaixaDoSalvo({ salvoDesde, offlineDesde }) {
+  const [, repintar] = React.useReducer((n) => n + 1, 0);
+  const [demorou, setDemorou] = useState(false);
+  const ativa = salvoDesde != null || offlineDesde != null;
+  useEffect(() => {
+    if (!ativa) return;
+    window.addEventListener("online", repintar); window.addEventListener("offline", repintar);
+    const relogio = window.setInterval(repintar, 30000); // a idade anda enquanto a faixa fica na tela
+    const espera = window.setTimeout(() => setDemorou(true), FAIXA_DEMORA_MS);
+    return () => { window.removeEventListener("online", repintar); window.removeEventListener("offline", repintar); window.clearInterval(relogio); window.clearTimeout(espera); setDemorou(false); };
+  }, [ativa]);
+  if (!ativa) return null;
+  const semSinal = offlineDesde != null || navigator.onLine === false;
+  const idade = idadeDoDado(offlineDesde != null ? offlineDesde : salvoDesde);
+  const dados = `dados ${idade.startsWith("de ") ? idade : "de " + idade}`;
+  if (semSinal) return <div className="faixa-salvo sem-sinal" role="status"><b>Sem sinal · {dados}</b><span>Só consulta. Nada é gravado agora.</span></div>;
+  return <div className="faixa-salvo" role="status"><b>{demorou ? "Sinal fraco" : "Atualizando"} · {dados}</b>{demorou && <span>Ainda tentando atualizar.</span>}</div>;
+}
+function SemDadosAinda({ falhou, onTentar }) {
+  if (falhou) return <section className="content-card"><div className="empty-state"><b>Não deu pra carregar.</b><span>Confira o sinal e toque em tentar de novo.</span></div><button type="button" className="primary wide" onClick={onTentar}>Tentar de novo</button></section>;
+  return <>{[0, 1, 2].map((i) => <section className="content-card" key={i}><Esqueleto /></section>)}</>;
 }
 
 function agenteTexto(valor, vazio = "Não registrado") {
@@ -7875,7 +8055,8 @@ const LINKS_TOPICO = { dados: {}, lido: false, ouvintes: new Set(),
   carregar(db) {
     if (this.lido || !db) return;
     this.lido = true;
-    db.from("config").select("ajustes").eq("id", 1).maybeSingle().then(({ data }) => {
+    db.from("config").select("ajustes").eq("id", 1).maybeSingle().then(({ data, error }) => {
+      if (error) { this.lido = false; return; } // sem sinal: fica nos links padrão e tenta de novo na próxima vez
       this.dados = (data && data.ajustes && data.ajustes.links) || {};
       this.ouvintes.forEach((f) => f());
     }, () => { this.lido = false; });
@@ -8549,7 +8730,8 @@ function FocoGlobal({ montar = null }) {
     // Um instante de espera: a lista pode estar só redesenhando o card em outro grupo (ele se registra de novo).
     const t = setTimeout(() => {
       if (FOCO.id !== id || CARDS_EM_TELA.has(id)) return;
-      const alvo = [FOCO.lados.depois, FOCO.lados.antes].find((v) => v != null && CARDS_EM_TELA.has(v));
+      // Card que veio de um link e saiu da agenda fecha (o aviso diz o porquê): pular pro vizinho abriria um card que ele não pediu.
+      const alvo = id === FOCO.chegada ? null : [FOCO.lados.depois, FOCO.lados.antes].find((v) => v != null && CARDS_EM_TELA.has(v));
       if (alvo != null) FOCO.abrir(alvo); else FOCO.fechar();
     }, 120);
     return () => clearTimeout(t);
@@ -14869,7 +15051,7 @@ function origemLocalizacaoLabel(origem) {
   return origem ? String(origem).toLowerCase().replace(/_/g, " ") : "origem não registrada";
 }
 
-function FichaModal({ db, demo, notify, clienteId, fornecedores, onClose, onChanged, onConferir }) {
+function FichaModal({ db, demo, notify, clienteId, customers, services, fornecedores, onClose, onChanged, onConferir }) {
   const [cliente, setCliente] = useState(null);
   const [servicos, setServicos] = useState([]);
   const [fotos, setFotos] = useState([]);
@@ -14899,6 +15081,18 @@ function FichaModal({ db, demo, notify, clienteId, fornecedores, onClose, onChan
   const [recadoManu, setRecadoManu] = useState("");
   const [enviandoManu, setEnviandoManu] = useState(false);
   const [recadosManu, setRecadosManu] = useState([]);
+  // A FICHA ABRE NA HORA (25/12/2026): nome, telefone, endereço e serviços o app já tem na memória. Antes ela ficava em
+  // branco esperando três pedidos à rede, e sem sinal não abria. O banco continua sendo lido por trás e vale por cima;
+  // fotos só vêm de lá. Quem já está escrevendo no Editar não perde o que digitou quando a resposta chega.
+  const [semRede, setSemRede] = useState(false);
+  const editandoAgora = React.useRef(false); editandoAgora.current = editing;
+  const doApp = useMemo(() => (customers || []).find((c) => c.id === clienteId) || null, [customers, clienteId]);
+  const temDoApp = React.useRef(false); temDoApp.current = !!doApp;
+  const preencher = useCallback((c) => { if (!editandoAgora.current) setForm({ nome: c.nome || "", telefone: c.telefone || "", cidade: c.cidade || "", endereco: c.endereco || "", obs: c.obs || "" }); }, []);
+  useEffect(() => {
+    if (demo || cliente || !doApp) return;
+    setCliente(doApp); setServicos((services || []).filter((s) => s.cliente_id === clienteId)); preencher(doApp);
+  }, [doApp]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -14918,14 +15112,16 @@ function FichaModal({ db, demo, notify, clienteId, fornecedores, onClose, onChan
         ? db.from("caixa_entrada").select("id,texto,processado,processado_em,criado_em,conversa").contains("conversa", [{ meta: { tipo_operacional: "recado_manu", cliente_id: clienteId } }]).order("criado_em", { ascending: false }).limit(8)
         : Promise.resolve({ data: [] }),
     ]);
-    if (c.error) { notify("Erro ao abrir ficha: " + c.error.message, "error"); setLoading(false); return; }
+    // Sem código de erro = o pedido nem chegou no banco (sinal): fica com o que o app já tinha e diz isso na ficha.
+    if (c.error) { if (!c.error.code && temDoApp.current) setSemRede(true); else notify("Erro ao abrir ficha: " + c.error.message, "error"); setLoading(false); return; }
+    setSemRede(false);
     setCliente(c.data); setServicos(sv.data || []); setFotos(ft.data || []);
     lembrarWhatsappComum([c.data]);
     const corte = Date.now() - 7 * 86400000;
     setRecadosManu((rc.data || []).filter((r) => !r.processado || new Date(r.processado_em || r.criado_em).getTime() > corte));
-    setForm({ nome: c.data.nome || "", telefone: c.data.telefone || "", cidade: c.data.cidade || "", endereco: c.data.endereco || "", obs: c.data.obs || "" });
+    preencher(c.data);
     setLoading(false);
-  }, [db, demo, clienteId, notify]);
+  }, [db, demo, clienteId, notify, preencher]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -15097,7 +15293,8 @@ function FichaModal({ db, demo, notify, clienteId, fornecedores, onClose, onChan
   return <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="modal-card">
       <div className="modal-head"><div><p className="kicker">FICHA DO CLIENTE</p><h2>{cliente ? nomeDoCliente(cliente) : "Cliente"}</h2></div><button className="ghost" onClick={onClose}>Fechar</button></div>
-      {loading ? <Esqueleto /> : !cliente ? <div className="empty-state"><b>Cliente não encontrado.</b></div> : <>
+      {!cliente ? (loading ? <Esqueleto /> : <div className="empty-state"><b>Cliente não encontrado.</b></div>) : <>
+        {semRede && <p className="ficha-sem-rede">Sem sinal. Mostrando o que estava salvo no celular, sem as fotos.</p>}
         {telefoneCorrigivel(cliente.telefone) && <div className="duplicate-warning"><b>⚠ Esse telefone não abre o WhatsApp</b>
           <span>{corrigirTelefone(cliente.telefone) ? `Falta o 9 do celular — o certo é ${corrigirTelefone(cliente.telefone)}` : "O número não tem o tamanho de um celular brasileiro. Confira com o cliente."}</span>
           {corrigirTelefone(cliente.telefone) && <button onClick={() => { setForm((f) => ({ ...f, telefone: corrigirTelefone(cliente.telefone) })); setEditing(true); }}>Corrigir e revisar</button>}

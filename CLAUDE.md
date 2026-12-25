@@ -105,8 +105,12 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      (`ehRemoto`, `paradaFisica`), `// ===== PORTA ÚNICA DA OPERAÇÃO BAHIA` (`processarEventoOperacaoBahia`:
      toda gravação de serviço/financeiro passa por aqui);
    - `function Home()`: estado global, `loadAll` (baixa tudo: serviços, financeiro, clientes, agenda
-     planejada, mural…), canal realtime `operacao-viva` (debounce 0,7 s → `loadAll({ deFora: true })`), cache
-     offline em localStorage `tb-novo-cache-offline`, abas. `criarOrdemDeCargas` decide qual carga vale quando
+     planejada, mural…), canal realtime `operacao-viva` (debounce 0,7 s → `loadAll({ deFora: true })`), abas.
+     A última carga fica guardada em localStorage (`tb-novo-cache-offline`) e abre o app na hora, com a faixa
+     `FaixaDoSalvo` dizendo a idade; a carga nova entra por cima (25/12/2026, `mostrarSalvo`). Enquanto a cópia está na
+     tela, `fetchDoApp` recusa gravação (`TRAVA_DO_SALVO`): gravação nova passa pelo cliente `db`, nunca por `fetch`
+     direto na API. Sem sinal o app abre com a cópia mesmo com a sessão vencida. Tela nova não afirma "nenhum…" antes
+     de `temDados`. `tests/abre-com-o-salvo.test.cjs`. `criarOrdemDeCargas` decide qual carga vale quando
      várias voltam fora de ordem (carga pedida antes do último toque do Diego não redesenha a tela);
    - cards da agenda: `useRecadosAgenda` (Feito/Cancelar/recado/Remarcar/Adiar 1h, Desfazer),
      `AcoesDoCompromisso` (botões do card), `CompromissoCard`, `FocoDoCard`/`FocoGlobal`, alarme
@@ -150,7 +154,8 @@ das 02h20 (Claude) confere o dia.
 - A API do Supabase devolve no máximo 1000 linhas por pedido e não avisa (volta 200; só o `Content-Range` conta).
   Tabela que cresce sem parar (`clientes`, `servicos`, `financeiro`, `pessoais`, agenda fora do planejado) é lida
   com `buscarTudo` (em páginas, ordem terminando em `id`). Consulta nova numa dessas tabelas: use `buscarTudo`
-  (`tests/carga-sem-corte.test.cjs`). O `financeiro` passou de mil em 23/10/2026 e o app ficou sem julho até isto.
+  (`tests/carga-sem-corte.test.cjs`). O cliente de cada serviço (`s.clientes`) não vem mais na consulta: é ligado na
+  tela por `comClientes`, pela lista de clientes. O `financeiro` passou de mil em 23/10/2026 e o app ficou sem julho até isto.
 - Cron (pg_cron): `push-varredura` (*/5), `push-resumo` (10h30), `pessoal-some-sozinho` (*/15);
   `bahia-conferencia-pronto-v1` está desligado.
 - Edge functions no Supabase: `push-enviar` (modos `varredura`, `resumo`, `chave`, `recibo`, `acao`,
