@@ -39,6 +39,7 @@ editor Monaco e quebra a sintaxe.
 | `20261103050000_agenda_saida.sql` | **03/11/2026 16h00** — com o V do Diego no App, pelo Supabase conectado em duas instruções (`alter table agenda add column if not exists saida`, `comment on column`). Conferido: coluna `uuid` com a FK pra `agenda(id)` e o comentário | Claude (thread App no Opus) |
 | _sem arquivo_ (`resumo_manha` na trava `avisos_operacionais_dominio_check`) | **12/10/2026** — direto no banco, sem migração na pasta: a trava passou de 6 para 7 valores. Anotado em 13/11/2026; quem partir de `2026-09-08_encaixe_de_rota.sql` (6 valores) perde o `resumo_manha` | — |
 | `20261113120000_avisos_lead.sql` | **13/11/2026 13h07** — com o V do Diego no App (PR #211), pelo Supabase conectado em duas chamadas (o `alter table`, depois o `select`). Conferido: a trava aceita os 7 de antes mais `lead`; 89 linhas, nenhuma mexida | Claude (thread App) |
+| `20261225140000_push_sem_conta_cancelada.sql` | _pendente: só com o V do Diego (muda a função do aviso do celular)_ | — |
 
 Conferido depois de aplicar: `fornecedores` com RLS e 1 política, 1 operador autorizado, trava do print e
 trava de agenda no futuro ativas, `agenda_sem_duplicata` criado, as duas funções com `search_path` fixo.
