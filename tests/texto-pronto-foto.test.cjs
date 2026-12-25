@@ -10,7 +10,8 @@ const inicio = source.indexOf('const semAcento = ');
 const fim = source.indexOf('// Card de AÇÃO do Painel', inicio);
 assert.ok(inicio >= 0 && fim > inicio, 'semAcento deve preceder o gerador do texto pronto');
 const ctx = vm.createContext({ money: (v) => `R$ ${v}`, hojeISO: () => '2026-10-16' });
-vm.runInContext(source.slice(inicio, fim) + '\nthis.gerar = mensagemPadraoCompromisso;', ctx);
+const agora = source.slice(source.indexOf('const SEPARA_ANOTACAO = '), source.indexOf('// TEXTO LONGO RECOLHIDO.')); // acaoDeAgora
+vm.runInContext(agora + source.slice(inicio, fim) + '\nthis.gerar = mensagemPadraoCompromisso;', ctx);
 
 const svc = (extra) => ({ status: 'lead', clientes: { nome: 'Isa Teste' }, ...extra });
 

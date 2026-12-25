@@ -117,6 +117,10 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      (`AlarmeCompromisso`), avisos da barra (`fecharAvisosDeCards`, `conferirAvisosNoServidor`).
      `perguntaDoFeito` é a regra única do que o Feito pergunta antes de gravar ("Pagou?" na conta ligada, quanto e
      de onde saiu na compra): botão novo de Feito passa por ela, nunca grava direto;
+   - `proxima_acao` é diário (a anotação nova entra em cima, com `[dd/mm quem]`): lista e sugestão de mensagem usam
+     `acaoDeAgora(texto)` com a classe `tres-linhas`; card e ficha usam `<AcaoComHistorico>`, que guarda as antigas atrás de
+     "ver as N anotações". Texto comprido (obs, descrição) passa por `<TextoLongo>`. Nunca imprima `proxima_acao` crua
+     (`tests/acao-de-agora.test.cjs`);
    - `// ===== DOMÍNIO PESSOAIS` (`PessoaisCard`), `PropostasCard`, `RotinasCard`, `ContadorAgua`;
    - `// ===== A CAIXA VOLTA COMO FILA` (`CaixaCard`, `CaixaView`, `CaixaForm*`);
    - cards do Painel: `RetornosVencidosCard`, `CapacidadeCard`, `MateriaisCard`, `GrupoRecolhivel`,

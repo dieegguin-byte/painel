@@ -1117,6 +1117,17 @@ body:has(.modal-overlay){overscroll-behavior-y:contain}
 .pessoal-desc.aberta{margin:0;padding:6px 0 8px}
 .pessoal-desc:disabled{cursor:default}
 .pessoal-desc:disabled>b{display:none}
+/* Texto longo recolhido (25/12/2026): o mesmo jeito da descrição dos Pessoais, pra anotação de serviço, ficha e card. */
+.texto-longo{display:block;font-weight:inherit;white-space:pre-line;overflow-wrap:anywhere}
+.texto-longo.fechado{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.texto-longo+.pessoal-desc{display:inline-flex;align-items:center;width:auto;min-height:40px;margin:0;padding:0 8px 0 0}
+.texto-longo+.pessoal-desc>b{margin:0;font-size:14px}
+.ficha-servico-main .texto-longo{font-size:inherit;color:inherit}
+.compromisso-info .texto-longo{font-size:14px;font-weight:700;line-height:1.45}
+.compromisso-info .texto-longo:not(.fechado):not(:last-child){font-weight:500}
+/* Nas listas a ação de agora ocupa no máximo 3 linhas (o card abre a ficha, que tem o resto). O !important é porque cada
+   lista já dá `display:block` pros próprios em e span, e aí o corte não vale. */
+.tres-linhas{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 /* Conta em A pagar (25/12/2026): nome e valor na primeira linha, vencimento embaixo; o toque abre a anotação inteira. */
 .conta-item{padding:11px 12px 9px;border-top:1px solid var(--line)}
 .conta-cab{display:block;width:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
@@ -1371,6 +1382,8 @@ button.ficha-link{background:none;border:0;padding:6px 2px;margin:-6px 0;color:v
   .lista-lateral .compromisso-quando{padding:9px 2px}
 }
 .lista-lateral .compromisso-idc strong{-webkit-line-clamp:3}
+/* No card aberto o título aparece inteiro, uma vez só (25/12/2026): saía cortado em cima e cortado de novo embaixo. */
+.compromisso-card.em-foco .compromisso-idc strong{display:block;overflow:visible}
 /* Com a letra maior as etiquetas não cabem sempre numa linha: a de baixo desce em vez de sumir com "...". */
 .compromisso-idc>span{white-space:normal;display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:4px}
 .compromisso-idc>span>i{margin-right:0}
@@ -1982,7 +1995,7 @@ function ProntosParaEntregarCard({ services, onOpenFicha }) {
     {prontos.map((s) => <article className="capacidade-servico" key={s.id}>
       <strong>{s.clientes?.nome || "Cliente"}</strong><span>{s.titulo}</span>
       <em>{s.profissional || s.responsavel || "Sem profissional"} · Pronto para entregar</em>
-      {s.proxima_acao && <p>{s.proxima_acao}</p>}
+      {s.proxima_acao && <p className="tres-linhas">{acaoDeAgora(s.proxima_acao)}</p>}
       <button className="ghost" onClick={() => onOpenFicha(s.cliente_id)}>Abrir serviço / entrega</button>
     </article>)}
   </CardRecolhivel>;
@@ -3079,7 +3092,7 @@ function ehCobranca(a) { return ehRemoto(a) && !a.hora; }
 // dia). Derivado por palavra-chave em vez de campo novo pra ele não ter que configurar nada — mesma
 // técnica do sugerirPendente. Se errar não é grave: as duas listas ficam uma embaixo da outra na tela.
 function esperandoCliente(a, svc) {
-  const alvo = `${svc?.proxima_acao || ""} ${a.titulo || ""}`.toLowerCase();
+  const alvo = `${acaoDeAgora(svc?.proxima_acao)} ${a.titulo || ""}`.toLowerCase();
   if (/ouvir|escutar|revisar|decidir com a cliente|confirmar se|tirar medida|fazer o servi|combinar a entrega|acompanhar/.test(alvo)) return false;
   return /cobrar|retorno|resposta|aguardar|aguardando|retomar|follow|contato|chamar|ligar|perguntar|or[çc]amento pendente/.test(alvo);
 }
@@ -4709,10 +4722,52 @@ function encaixesDeRota(avisos, appointments, agendaHistorico, services, custome
       return { ...av, svc, servicoId, cliente: cli,
         nome: cli?.nome || svc?.titulo || tituloAgenda || "Caso sem cliente vinculado",
         regiao: cli?.cidade || viaAgenda?.cidade || "",
-        acao: String(svc?.proxima_acao || av.aviso || "").trim() };
+        acao: acaoDeAgora(svc?.proxima_acao) || String(av.aviso || "").trim() };
     })
     .filter((e) => !(e.servicoId && comCompromisso.has(e.servicoId)))
     .sort((a, b) => (PESO_AVISO[b.prioridade] || 0) - (PESO_AVISO[a.prioridade] || 0));
+}
+// O QUE FAZER AGORA (25/12/2026). `proxima_acao` virou diário: cada auditoria escreve a ação nova em cima da antiga, com a
+// data entre colchetes, e tem serviço com 16 anotações e mais de 6 mil letras. O app mostrava tudo, no card, nas listas e
+// na ficha. Vale a PRIMEIRA anotação; as outras são história e abrem a um toque no card e na ficha. Nada muda no banco.
+// Anotação nova começa em linha nova (o texto às vezes traz o "\n" escrito) ou num "[28/11 Fulano]" no meio da linha.
+const SEPARA_ANOTACAO = /(?:\r?\n|\\n)\s*|\s+(?=\[\d{1,2}\/\d{1,2}(?:\/\d{2,4})?[^\]]{0,60}\])/;
+function anotacoesDaAcao(texto) {
+  return String(texto || "").split(SEPARA_ANOTACAO).map((t) => t.trim()).filter(Boolean).map((t) => {
+    const cab = t.match(/^\[(\d{1,2}\/\d{1,2})[^\]]*\]\s*/);
+    const acao = (cab ? t.slice(cab[0].length) : t).replace(/^ATUAL:\s*/i, "").trim();
+    return acao ? (cab ? `${cab[1]} · ` : "") + acao : t;
+  });
+}
+// Linha só de controle da auditoria ("homologado pela coleta de 28/10") não diz o que fazer: vale a seguinte.
+const ANOTACAO_DE_CONTROLE = /^(?:\d{1,2}\/\d{1,2} · )?(?:homologado pela coleta|no resumo do mural)\b/i;
+// O texto das listas: a anotação de agora, sem o rodapé de onde a informação veio ("Fonte: coleta 27/11...").
+function acaoDeAgora(texto) {
+  const notas = anotacoesDaAcao(texto);
+  const agora = notas.find((t) => !ANOTACAO_DE_CONTROLE.test(t)) || notas[0] || "";
+  const fonte = agora.search(/\s*\(?\bFontes?:\s/);
+  return fonte > 0 && agora.length - fonte <= 170 ? agora.slice(0, fonte) : agora;
+}
+// TEXTO LONGO RECOLHIDO. Mesmo jeito da descrição dos Pessoais (Diego, 15/11/2026: "já está aberta e não recolhe"): passou
+// de `letras`, nasce em 5 linhas com "ver tudo ▾"; aberto, o texto fica solto pra selecionar e copiar, e só o "recolher ▴"
+// é botão. `resumo` é o que aparece fechado quando não é o começo do próprio texto (a ação de agora, por exemplo).
+function TextoLongo({ texto, resumo = "", rotulo = "ver tudo", letras = 260, prefixo = "" }) {
+  const [aberto, setAberto] = useState(false);
+  const inteiro = String(texto || "").trim();
+  if (!inteiro) return null;
+  const curto = resumo || inteiro;
+  const corta = curto.length > letras;
+  if (!corta && curto === inteiro) return <span className="texto-longo">{prefixo}{inteiro}</span>;
+  return <>
+    <span className={`texto-longo${!aberto && corta ? " fechado" : ""}`}>{prefixo}{aberto ? inteiro : curto}</span>
+    <button type="button" className={`pessoal-desc${aberto ? " aberta" : ""}`} aria-expanded={aberto} onClick={(e) => { e.stopPropagation(); vibrar(6); setAberto(!aberto); }}><b>{aberto ? "recolher ▴" : `${rotulo} ▾`}</b></button>
+  </>;
+}
+// A próxima ação no card e na ficha: a de agora à vista e as antigas a um toque. Uma anotação só aparece inteira.
+function AcaoComHistorico({ texto, prefixo = "" }) {
+  const notas = anotacoesDaAcao(texto);
+  if (notas.length < 2) return <TextoLongo texto={notas[0]} prefixo={prefixo} />;
+  return <TextoLongo texto={notas.join("\n\n")} resumo={acaoDeAgora(texto)} rotulo={`ver as ${notas.length} anotações`} prefixo={prefixo} />;
 }
 // TRAVA DE CONTATO: celular BR válido tem 11 dígitos (DDD + 9 + 8) ou 13 com o 55. Ficha sem o 9 não abre o
 // WhatsApp - já aconteceu com 19 fichas de uma vez, e é lead parado por um motivo bobo. Melhor gritar cedo.
@@ -7056,7 +7111,9 @@ const prontoDe = (peca) => ({ o: "pronto", a: "pronta", os: "prontos", as: "pron
 function mensagemPadraoCompromisso(a, svc, hoje) {
   const nome = primeiroNomeCliente(svc);
   const oi = `Oi${nome ? " " + nome : ""}, tudo bem?`;
-  const alvo = semAcento(`${svc?.proxima_acao || ""} ${a.titulo || ""}`);
+  // Só a anotação de agora escolhe a frase (25/12/2026). Lendo o histórico inteiro, um "entregar até dia tal" de meses atrás
+  // fazia a sugestão dizer "já está pronto, posso levar?" pra um sofá que ele ainda nem tinha visitado.
+  const alvo = semAcento(`${acaoDeAgora(svc?.proxima_acao)} ${a.titulo || ""}`);
   // Foto já recebida (dito na próxima ação ou no título) nunca vira "me manda uma foto" (Isa, 16/10/2026:
   // "Montar o valor com a foto que ela mandou" e o texto pronto pedia foto de novo).
   const temFoto = /(com|recebi|recebemos|chegou|chegaram|veio|vieram|(?<!nao |sem |falta )(ja )?(mandou|mandaram|enviou|enviaram))( a| as| uma| umas)? fotos?\b|fotos?( que)?( ela| ele| o cliente| a cliente| ja)? (mandou|mandaram|enviou|enviaram|recebida|chegou|veio)/.test(alvo);
@@ -8414,7 +8471,7 @@ function CompromissoCard({ a, svc, cliente, today, materiais, fornecedores, prof
   // `titulo_visivel` é o título do registro pessoal vinculado (ver comTituloVisivel). Só existe quando há
   // vínculo real; sem ele nada muda.
   const tituloCard = a.titulo_visivel || a.titulo;
-  const oQueFazer = svc?.proxima_acao || tituloCard;
+  const oQueFazer = acaoDeAgora(svc?.proxima_acao) || tituloCard;
   // ROTA — TRÊS qualidades, e o botão diz honestamente qual é.
   // 1. PONTO: o Classic gravou latitude/longitude do pino que o Diego compartilhou. Porta.
   // 2. ENDEREÇO: sem ponto ainda, o mapa busca o texto. Costuma acertar a rua.
@@ -8501,7 +8558,7 @@ function CompromissoCard({ a, svc, cliente, today, materiais, fornecedores, prof
   const materialPendente = (svc?.materiais_necessarios || []).filter((m) => !m.arquivado && !m.comprado);
   const instrucoes = [];
   // Pessoal já diz "O QUE É" no bloco do registro (PessoalDetalhe); repetir o título aqui é ruído lido dirigindo.
-  if (oQueFazer && !a.pessoal) instrucoes.push(["O QUE FAZER", oQueFazer]);
+  if (oQueFazer && !a.pessoal) instrucoes.push(["O QUE FAZER", svc?.proxima_acao ? <AcaoComHistorico texto={svc.proxima_acao} /> : oQueFazer]);
   // SERVIÇO virou chip embaixo do título e OBSERVAÇÃO DA FICHA ficou recolhida (12/10/2026): o card passava
   // de duas telas e ele lê isso dirigindo. Nada saiu — só mudou de lugar.
   const chipServico = svc?.titulo && svc.titulo !== oQueFazer && svc.titulo !== a.titulo ? svc.titulo : "";
@@ -8535,7 +8592,7 @@ function CompromissoCard({ a, svc, cliente, today, materiais, fornecedores, prof
         Dúvida não chega nele: a view agenda_parece_duplicado tem a mesma regra e a Manu resolve na rodada de hora em hora. */}
     {sucessor && diasAtraso > 0 && <p className={`talvez-feito${emFoco ? "" : " curto"}`}>Pode já estar feito: “{sucessor.titulo}” foi criado depois deste, no mesmo serviço. Se a etapa aconteceu, conclua aqui — o app não fecha sozinho.</p>}
     {mostrar && <div className="compromisso-corpo">
-      {(a.pessoal || oQueFazer !== tituloCard) && <h4 title={tituloCard}>{tituloCard}</h4>}
+      {!emFoco && (a.pessoal || oQueFazer !== tituloCard) && <h4 title={tituloCard}>{tituloCard}</h4>}
       {chipServico && <p className="compromisso-chip">🛋️ {chipServico}{svc?.status ? ` · ${statusLabel[svc.status] || svc.status}` : ""}</p>}
       {/* BLOQUEIO PESSOAL: a linha da agenda existe pra dizer que ele está indisponível, e o registro
           completo continua morando no card Pessoais.
@@ -8589,7 +8646,7 @@ function CompromissoCard({ a, svc, cliente, today, materiais, fornecedores, prof
           <p>📞 {cli.telefone || "sem telefone"}{tel && !cli.telefone ? " (da triagem)" : ""}</p>
           <p>📍 {[cli.cidade, cli.endereco].filter(Boolean).join(" · ") || "sem endereço"}{cli.latitude != null ? " · ⌖ ponto no mapa" : " · sem ponto no mapa"}</p>
           {svc && nomeDoProfissional(svc) && <p>👤 {nomeDoProfissional(svc)}</p>}
-          {obsFicha && <p className="compromisso-obs-texto">{obsFicha}</p>}
+          {obsFicha && <p className="compromisso-obs-texto"><TextoLongo texto={obsFicha} /></p>}
         </details>}
         {(() => {
           // RÉGUA DE BOTÕES (12/10/2026, Diego: "coloca os dois"): WhatsApp, Waze e Maps lado a lado, sem "⋯".
@@ -8784,7 +8841,7 @@ function CobrancaCard({ a, svc, today, tentativas, noTeto, onCobrou, onEncerrar,
   return <article className={`cobranca-item ${noTeto ? "cor-alta" : atrasada ? "cor-media" : "cor-baixa"}`}>
     <div className="cobranca-esq">
       <strong>{svc?.clientes?.nome || "Cliente"}</strong>
-      <span>{svc?.proxima_acao || a.titulo}</span>
+      <span>{acaoDeAgora(svc?.proxima_acao) || a.titulo}</span>
       {/* O contador é o coração disto: sem ele o Diego não sabia que já tinha tentado 4 vezes (caso Francisco). */}
       <em>{cobradaEm ? `Cobrado agora · volta em ${compactDate(cobradaEm)}` : `${tentativas + 1}ª tentativa de ${COBRANCA_TETO_TENTATIVAS}${atrasada ? ` · desde ${compactDate(a.data)}` : ""}`}</em>
       {cobradaEm && <em className="cobranca-teto">Se ele responder agora, marque aqui mesmo — este cartão fica até você sair do Painel.</em>}
@@ -9519,7 +9576,7 @@ function ServicosSemProximoPassoCard({ services, appointments, agendaHistorico, 
         {/* A CAUSA vem antes da próxima ação: é ela que diz o que fazer. A próxima ação continua embaixo
             porque costuma trazer o combinado com o cliente, mas ela não é o problema. */}
         <em className="fluxo-causa">⚠ {fluxo.causa}</em>
-        {!!String(s.proxima_acao || "").trim() && <em>→ {s.proxima_acao}</em>}
+        {!!String(s.proxima_acao || "").trim() && <em><span className="tres-linhas">→ {acaoDeAgora(s.proxima_acao)}</span></em>}
       </div>
       <div className="funil-dir">
         <span className="status-pill">{statusLabel[s.status] || s.status}</span>
@@ -10218,7 +10275,7 @@ function RetornosVencidosCard({ services, today, onVerLeads, onOpenFicha, notify
         <div className="funil-esq">
           <strong>{s.clientes?.nome || "Cliente"}</strong>
           <span>{s.titulo}</span>
-          <em>→ {s.proxima_acao || "Sem próxima ação"}</em>
+          <em><span className="tres-linhas">→ {acaoDeAgora(s.proxima_acao) || "Sem próxima ação"}</span></em>
         </div>
         <div className="funil-dir">
           <span className="status-pill">{statusLabel[s.status] || s.status}</span>
@@ -12090,7 +12147,7 @@ function LeadsView({ services, appointments, agendaHistorico, inbox, search, set
         {nomeDoProfissional(service) && <span className="responsavel-badge">👤 {nomeDoProfissional(service)}</span>}
       </div>
       {fluxo.estado === "precisa_avancar" && <em className="fluxo-causa">⚠ {fluxo.causa}</em>}
-      <em className="funil-proxima">{service.proxima_acao ? `→ ${service.proxima_acao}` : "Sem próxima ação"}</em>
+      <em className="funil-proxima"><span className="tres-linhas">{service.proxima_acao ? `→ ${acaoDeAgora(service.proxima_acao)}` : "Sem próxima ação"}</span></em>
     </article>; })}
     {!visible.length && <div className="empty-state"><b>Nenhum serviço nesse filtro.</b></div>}</div></section>;
 }
@@ -15068,7 +15125,7 @@ function CustomersView({ customers, services, search, setSearch, onOpenFicha }) 
             {porStatus.map((x) => <i className={`status-pill st-${x.st}`} key={x.st}>{x.n > 1 ? `${x.n} · ` : ""}{statusLabel[x.st]}</i>)}
             {faltas.map((f) => <i className="cliente-falta" key={f}>⚠ {f}</i>)}
           </div>}
-          {(comPrazo || proxima) && <em className="cliente-proxima">{comPrazo && <time className={passou ? "passou" : ""}>{prazoComRotulo(comPrazo)}</time>}{comPrazo && proxima && " · "}{proxima && `→ ${proxima}`}</em>}
+          {(comPrazo || proxima) && <em className="cliente-proxima"><span className="tres-linhas">{comPrazo && <time className={passou ? "passou" : ""}>{prazoComRotulo(comPrazo)}</time>}{comPrazo && proxima && " · "}{proxima && `→ ${acaoDeAgora(proxima)}`}</span></em>}
         </div>
         <b className="cliente-seta">{vivos.length ? vivos.length : ""}<i>›</i></b>
       </article>; })}</div></section>;
@@ -15387,7 +15444,7 @@ function FichaModal({ db, demo, notify, clienteId, customers, services, forneced
             {cliente.latitude != null
               ? <span className="ficha-loc ok">⌖ {cliente.localizacao_confianca === "APROXIMADA" ? "Ponto aproximado" : "Ponto confirmado"} · {origemLocalizacaoLabel(cliente.origem_localizacao)}{cliente.localizacao_confirmada_em ? " · " + new Date(cliente.localizacao_confirmada_em).toLocaleDateString("pt-BR") : ""}</span>
               : <span className="ficha-loc falta">⚠ Sem ponto no mapa — a rota vai {cliente.endereco ? "pelo endereço escrito" : "pela cidade"}</span>}
-            {cliente.obs && <span className="ficha-obs">📝 {cliente.obs}</span>}
+            {cliente.obs && <span className="ficha-obs"><TextoLongo texto={cliente.obs} prefixo="📝 " /></span>}
           </div>
           {/* BOTÃO MANU GUARDADO (11/11/2026, lista de melhorias; V do Diego no App). A Manu está desligada desde 02/11
               (MANU_LIGADA): o botão gravava "Recado deixado pra Manu. Ela lê no próximo ciclo." e ninguém lia. O caminho
@@ -15448,14 +15505,14 @@ function FichaModal({ db, demo, notify, clienteId, customers, services, forneced
             {s.prazo && <time className={prazoPassou ? "passou" : ""}>{prazoPassou ? "⚠ " : ""}{prazoComRotulo(s)}</time>}
             {nomeDoProfissional(s) && (editandoResp === s.id ? null : <button type="button" className="ficha-prof" onClick={() => { setEditandoResp(s.id); setRespDraft(nomeDoProfissional(s)); }}>👤 {nomeDoProfissional(s)}</button>)}
           </div>
-          {s.proxima_acao && <p className={`ficha-proxima${prazoPassou ? " passou" : ""}`}>➜ {s.proxima_acao}</p>}
+          {s.proxima_acao && <p className={`ficha-proxima${prazoPassou ? " passou" : ""}`}><AcaoComHistorico texto={s.proxima_acao} prefixo="➜ " /></p>}
           {/* A DESCRIÇÃO ERA UM BURACO NEGRO. Auditoria de 04/08: `servicos.descricao` era gravada em 13
               serviços e não aparecia em NENHUMA tela — só o financeiro renderiza descrição. Era ali que o
               detalhe do que foi combinado (espuma, catraca, tecido) ia parar quando eu processava a ficha,
               e o Diego dizia com razão "está na ficha dele". Estava — num campo que ninguém mostrava.
               Campo que só recebe e nunca devolve não é registro, é perda de informação com passo extra. */}
           {onConferir && <button type="button" className="responsavel-badge agente-ficha-action" onClick={() => onConferir(s.id)}>✧ Conferir serviço</button>}
-          {!!(s.descricao || "").trim() && <p className="ficha-servico-desc">{s.descricao}</p>}
+          {!!(s.descricao || "").trim() && <p className="ficha-servico-desc"><TextoLongo texto={s.descricao} /></p>}
           {!!mats.length && <details className="ficha-materiais"><summary>🧵 Materiais: {mats.length} {mats.length === 1 ? "item" : "itens"} · {matsOk} ✓{matsOk < mats.length ? ` · ${mats.length - matsOk} falta${mats.length - matsOk === 1 ? "" : "m"}` : ""}</summary>
             <ul>{mats.map((m, i) => <li key={i} className={m.comprado ? "ok" : ""}>{m.comprado ? "✓" : "☐"} {m.item}</li>)}</ul></details>}
           {editandoResp === s.id
