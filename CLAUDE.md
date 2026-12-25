@@ -37,6 +37,8 @@ que são longos e explicam o porquê de cada decisão (não apague comentários 
   nenhum: endereço diferente do do app troca o service worker e o app recarrega duas vezes (a aba Estoque não ficava
   aberta, 13/10 a 11/11/2026). Página nova no mesmo site: não registre outro `?v=`. O `?v=` do `estoque.html` anda
   junto com o do `nova.html` (`tests/avisos-agua-calada.test.cjs` confere).
+- `fonts/*.woff2` e `tema/*.webp` saem primeiro da cópia do aparelho (`sw.js` v31): sinal fraco não deixa o tema sem letra nem
+  sem pano. Trocou um desses arquivos sem mudar o nome? Suba `VERSAO`, senão o celular continua com o velho.
 - Link de aviso e atalho do ícone abrem `./nova.html?ir=...`. O `sw.js` guarda e procura a página pelo endereço sem o
   `?...` (uma cópia só, que serve pra qualquer link e abre sem sinal). O app continua lendo `location.search`.
 - Aviso do celular: a função `push-enviar` decide quando o aviso sai e o `sw.js` decide se apita. A água sai de hora

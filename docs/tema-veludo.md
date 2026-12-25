@@ -12,8 +12,9 @@ pra ler no sol; o fundo é veludo petróleo, com capitonê e tachas de latão no
 - **Fita métrica amarela só em hora e contagem**: a caixa da hora, os números do menu, a régua do card de hoje e a faixa do
   alarme.
 - **Petróleo cheio é botão de ação no linho; em cima do veludo a ação é latão** (o "+" e o "+ Item" do Estoque), senão ela some.
-  Escolha (filtro, aba) vira etiqueta de linho. Segundo toque que confirma (`confirmando`, `armado`) fica amarelo.
-- Card dentro de card não leva costura de novo: vira algodão liso, senão a tela enche de linha.
+  Escolha (filtro, aba) vira etiqueta de linho. Segundo toque que confirma (`confirmando`) fica amarelo.
+- Card dentro de card não leva costura de novo: vira algodão liso, senão a tela enche de linha. A pergunta "De onde saiu?" é uma
+  etiqueta de algodão esverdeada; na lista de contas aberta no Painel ela sai de baixo da conta que foi tocada.
 - WhatsApp continua no verde de sempre (`#147a40`) e Remoto no tom água.
 - Nada de desfoque, filtro ou animação sem fim: o tema não pode deixar o app mais lento que os outros.
 
