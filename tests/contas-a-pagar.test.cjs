@@ -18,7 +18,7 @@ const ctx = vm.createContext({});
 vm.runInContext([
   linha('const CATEGORIA_MATERIAL ='), linha('const CATEGORIA_MAO_DE_OBRA ='), linha('const VALE_ABATIDO_TAG ='), linha('const MAO_DE_OBRA_ACERTADA_TAG ='),
   linha('const MATERIAL_EM_MAOS_TAG ='), linha('const MATERIAL_EM_TRANSITO_TAG ='), linha('function descricaoFinanceiraVisivel('),
-  trecho('function contaAnulada(', '// Cabeçalho de uma conta em A pagar'),
+  trecho('function contaAnulada(', '// Linha de dinheiro que cabe em duas linhas'),
   trecho('function ehTrabalhoAberto(', 'async function aplicarMaoDeObraAnotadaOperacional('),
   linha('function ehSaidaAgendada('), linha('function ehSaidaFutura('), linha('function ehEntradaFutura('),
 ].join('\n'), ctx);

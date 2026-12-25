@@ -341,6 +341,7 @@ body[data-filtro-tipo="todos"] .compromisso-card.remoto-pendente .selo-remoto{an
 .btn-reagendar{background:var(--c-3b2f16);color:var(--c-e8c877);border:1px solid var(--c-6b5424);border-radius:10px;padding:12px 14px;font-size:14px;font-weight:750}
 /* LEADS: lista compacta de funil (visual proposital diferente do Painel) */
 .funil-lista{display:flex;flex-direction:column;gap:7px}
+.mais-da-lista{margin-top:10px;min-height:44px}
 .funil-item{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:11px;padding:11px 13px;cursor:pointer;transition:.15s}
 .funil-item:hover{border-color:var(--c-8a5a3e);transform:translateX(2px)}
 .funil-item.st-lead{border-left-color:var(--c-6f7f9a)}.funil-item.st-orcamento{border-left-color:var(--yellow)}.funil-item.st-agendado{border-left-color:var(--orange)}.funil-item.st-producao{border-left-color:var(--c-a06fd0)}.funil-item.st-entregue{border-left-color:var(--green)}
@@ -1120,6 +1121,7 @@ body:has(.modal-overlay){overscroll-behavior-y:contain}
 /* Texto longo recolhido (25/12/2026): o mesmo jeito da descrição dos Pessoais, pra anotação de serviço, ficha e card. */
 .texto-longo{display:block;font-weight:inherit;white-space:pre-line;overflow-wrap:anywhere}
 .texto-longo.fechado{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.mo-ref .texto-longo.fechado{-webkit-line-clamp:2}
 .texto-longo+.pessoal-desc{display:inline-flex;align-items:center;width:auto;min-height:40px;margin:0;padding:0 8px 0 0}
 .texto-longo+.pessoal-desc>b{margin:0;font-size:14px}
 .ficha-servico-main .texto-longo{font-size:inherit;color:inherit}
@@ -1139,6 +1141,8 @@ button.conta-cab{cursor:pointer}
 .conta-quando em{font-style:normal;font-weight:600;color:var(--c-e88477)}
 .conta-quando i{font-style:normal;color:var(--orange)}
 .conta-anotacao{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--text);overflow-wrap:anywhere}
+.acerto-antigo{padding:12px 0;border-bottom:1px solid var(--line)}
+.acerto-antigo:last-child{border-bottom:0}
 .conta-item .agenda-acoes{justify-content:flex-end;margin:8px 0 0}
 /* Link dentro de uma frase que é botão: sem isto aparecia o botão branco do navegador ("ver tudo" em A pagar). */
 button.ficha-link{background:none;border:0;padding:6px 2px;margin:-6px 0;color:var(--orange2);font:inherit}
@@ -12147,6 +12151,34 @@ function CalculadoraRapida({ onFechar, notify }) {
 function Metric({ label, value, detail, tone, onClick }) { return <article className={`metric-card ${tone}${onClick ? " clickable" : ""}`} onClick={onClick || undefined}><span>{label}</span><b><NumeroAnimado valor={value} /></b><small>{detail}</small></article>; }
 
 const FUNIL_FILTROS = [{ id: "todos", label: "Todos" }, { id: "sem_acao", label: "Sem ação" }, { id: "precisa_avancar", label: "Precisa avançar" }, { id: "retorno_vencido", label: "Retorno vencido" }, { id: "lead", label: "Lead" }, { id: "orcamento", label: "Orçamento" }, { id: "agendado", label: "Agendado" }, { id: "producao", label: "Em produção" }, { id: "pronto", label: "Prontos para entregar" }, { id: "entregue", label: "Entregue" }];
+// LISTA COMPRIDA EM PARTES (25/12/2026). Leads e Clientes desenhavam a base inteira de uma vez (centenas de cartões) a
+// cada abertura da aba e a cada letra da busca: no celular a aba demorava e a letra saía atrasada. Agora entram 40 por
+// vez, e a parte seguinte chega sozinha antes de o dedo alcançar o fim. O botão no fim serve pra quem não rola e pro
+// aparelho sem IntersectionObserver. O número do título e a busca continuam contando a lista INTEIRA.
+// `chave` é o que muda a lista (busca, filtro): mudou, começa do alto de novo.
+function useEmPartes(lista, chave, porVez = 40) {
+  const [estado, setEstado] = useState({ chave, ate: porVez });
+  const ate = estado.chave === chave ? estado.ate : porVez;
+  return {
+    mostrados: lista.slice(0, ate),
+    faltam: Math.max(0, lista.length - ate),
+    mais: () => setEstado({ chave, ate: ate + porVez })
+  };
+}
+function MaisDaLista({ faltam, mais }) {
+  const ref = React.useRef(null);
+  const pedir = React.useRef(mais);
+  pedir.current = mais;
+  useEffect(() => {
+    if (!faltam || !ref.current || !("IntersectionObserver" in window)) return undefined;
+    const obs = new IntersectionObserver((vistos) => { if (vistos.some((v) => v.isIntersecting)) pedir.current(); }, { rootMargin: "1200px 0px" });
+    obs.observe(ref.current);
+    return () => obs.disconnect();
+  }, [faltam]);
+  if (!faltam) return null;
+  return <button ref={ref} type="button" className="ghost wide mais-da-lista" onClick={mais}>Mostrar mais ({faltam})</button>;
+}
+
 function LeadsView({ services, appointments, agendaHistorico, inbox, search, setSearch, onOpenFicha, initialFiltro, onConsumedInitialFiltro }) {
   const [filtroStatus, setFiltroStatus] = useState(initialFiltro || "todos");
   useEffect(() => { if (onConsumedInitialFiltro) onConsumedInitialFiltro(); }, []);
@@ -12164,9 +12196,10 @@ function LeadsView({ services, appointments, agendaHistorico, inbox, search, set
           : filtroStatus === "retorno_vencido" ? retornoVencido(service, hojeISO())
             : service.status === filtroStatus))
     .sort((a, b) => (ORDEM_FILA[a.status] ?? 9) - (ORDEM_FILA[b.status] ?? 9) || String(a.prazo || "9999").localeCompare(String(b.prazo || "9999")));
+  const partes = useEmPartes(visible, `${filtroStatus}|${search}`);
   return <section className="content-card full"><div className="card-head"><div><p className="kicker">FUNIL DE TRABALHO</p><h3>{visible.length} serviços ativos</h3></div><input className="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar cliente ou serviço" /></div>
     <div className="funil-filtros">{FUNIL_FILTROS.map((f) => <button key={f.id} className={filtroStatus === f.id ? "active" : ""} onClick={() => setFiltroStatus(f.id)}>{f.label}</button>)}</div>
-    <div className="funil-lista">{visible.map((service) => { const fluxo = fluxoDe(service); const passou = service.prazo && service.prazo < hojeISO() && STATUS_VIVOS.includes(service.status); return <article className={`funil-item st-${service.status || "lead"}`} key={service.id} onClick={() => onOpenFicha(service.cliente_id)}>
+    <div className="funil-lista">{partes.mostrados.map((service) => { const fluxo = fluxoDe(service); const passou = service.prazo && service.prazo < hojeISO() && STATUS_VIVOS.includes(service.status); return <article className={`funil-item st-${service.status || "lead"}`} key={service.id} onClick={() => onOpenFicha(service.cliente_id)}>
       <div className="funil-topo"><strong>{service.clientes?.nome || "Cliente"}</strong><span className={`status-pill st-${service.status || "lead"}`}>{statusLabel[service.status] || service.status}</span></div>
       <span className="funil-titulo">{service.titulo}</span>
       <div className="funil-faixa">
@@ -12177,7 +12210,8 @@ function LeadsView({ services, appointments, agendaHistorico, inbox, search, set
       {fluxo.estado === "precisa_avancar" && <em className="fluxo-causa">⚠ {fluxo.causa}</em>}
       <em className="funil-proxima"><span className="tres-linhas">{service.proxima_acao ? `→ ${acaoDeAgora(service.proxima_acao)}` : "Sem próxima ação"}</span></em>
     </article>; })}
-    {!visible.length && <div className="empty-state"><b>Nenhum serviço nesse filtro.</b></div>}</div></section>;
+    {!visible.length && <div className="empty-state"><b>Nenhum serviço nesse filtro.</b></div>}</div>
+    <MaisDaLista faltam={partes.faltam} mais={partes.mais} /></section>;
 }
 
 // Colapsado: só o essencial pra bater o olho (dia + rota). Clica pra abrir os compromissos do dia.
@@ -13098,6 +13132,7 @@ function MuralView({ recados = [], db, demo, notify, onChanged }) {
       await onChanged();
     } catch (e) { notify("Não deixou o recado: " + e.message, "error"); } finally { setBusy(null); }
   };
+  const partes = useEmPartes(recados || [], "mural", 20);
   const responder = (r) => { setRespondendo(r); if (r.de !== de) setPara(r.de); else if (r.para !== "todos") setPara(r.para); requestAnimationFrame(() => document.getElementById("mural-texto")?.focus()); };
   return <div className="page-grid">
     <section className="content-card mural">
@@ -13113,7 +13148,7 @@ function MuralView({ recados = [], db, demo, notify, onChanged }) {
     </section>
     <section className="content-card mural">
       {!(recados || []).length && <div className="empty-state"><b>Nenhum recado ainda.</b><span>O que o Claude deixar aqui aparece no topo do app até alguém tocar Li.</span></div>}
-      {(recados || []).map((r) => { const pai = r.responde_a ? porId.get(r.responde_a) : null; const naoLido = !r.lido_em; return <div key={r.id} className={`mural-recado de-${r.de}${naoLido ? " nao-lido" : ""}`}>
+      {partes.mostrados.map((r) => { const pai = r.responde_a ? porId.get(r.responde_a) : null; const naoLido = !r.lido_em; return <div key={r.id} className={`mural-recado de-${r.de}${naoLido ? " nao-lido" : ""}`}>
         <div className="mural-topo"><strong>{NOMES_MURAL[r.de] || r.de} → {NOMES_MURAL[r.para] || r.para}</strong><time>{quando(r.criado_em)}</time></div>
         {pai && <small className="mural-pai">↪ {String(pai.texto || "").slice(0, 80)}{String(pai.texto || "").length > 80 ? "…" : ""}</small>}
         <p>{r.texto}</p>
@@ -13125,6 +13160,7 @@ function MuralView({ recados = [], db, demo, notify, onChanged }) {
           </span>
         </div>
       </div>; })}
+      <MaisDaLista faltam={partes.faltam} mais={partes.mais} />
     </section>
   </div>;
 }
@@ -13170,14 +13206,16 @@ function HistoricoMaoDeObra({ referencias = [], profissionais = [], db, demo, no
     <p className="ficha-note">Quanto cada profissional cobrou, em que móvel e medida. <strong>Só pra comparar orçamento</strong>: não mexe no caixa, no vale nem no acerto.</p>
     {(referencias || []).length > 3 && <input className="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Filtrar: cabeceira, Marlom, sofá…" />}
     {!lista.length && <div className="empty-state"><b>{termo ? "Nada com esse filtro." : "Nenhuma referência ainda."}</b><span>{termo ? "Tente outra palavra." : "Anote o próximo preço que um profissional passar."}</span></div>}
-    {mostradas.map((r) => <div key={r.id} className="mo-ref">
+    {/* De onde veio o preço (a frase do WhatsApp, os códigos da coleta) é prova pra conferir, não leitura de todo dia:
+        cada referência ocupava uma tela e o acerto dos profissionais ficava 13 telas abaixo. Fica a um toque. */}
+    {mostradas.map((r) => { const prova = String(r.origem_evidencia || "").trim(); const provaNaLinha = prova.length <= 30; return <div key={r.id} className="mo-ref">
       <div className="mo-ref-top">
         <strong>{r.tipo_movel}{r.medidas ? ` · ${r.medidas}` : ""}{r.quantidade ? ` · ${String(Number(r.quantidade)).replace(".", ",")} un.` : ""}</strong>
         <b>{money(r.valor)} <small>{UNIDADE_MO[r.unidade_valor] || r.unidade_valor}</small></b>
       </div>
-      <span>{r.profissional_nome} · {r.escopo}{r.material ? ` · ${r.material}` : ""} · {compactDate(r.data_referencia)}{r.origem_evidencia ? ` · ${r.origem_evidencia}` : ""}{STATUS_MO[r.status] ? <em className={`mo-status mo-${r.status}`}>{STATUS_MO[r.status]}</em> : null}</span>
-      {r.observacao && <small>{r.observacao}</small>}
-    </div>)}
+      <span>{r.profissional_nome} · {r.escopo}{r.material ? ` · ${r.material}` : ""} · {compactDate(r.data_referencia)}{prova && provaNaLinha ? ` · ${prova}` : ""}{STATUS_MO[r.status] ? <em className={`mo-status mo-${r.status}`}>{STATUS_MO[r.status]}</em> : null}</span>
+      {(r.observacao || !provaNaLinha) && <small><TextoLongo texto={[r.observacao, provaNaLinha ? "" : prova].filter(Boolean).join("\n\n")} resumo={r.observacao || ""} letras={90} rotulo="ver de onde veio" /></small>}
+    </div>; })}
     {!termo && lista.length > 12 && <button type="button" className="ghost wide" onClick={() => setTodas(!todas)}>{todas ? "Mostrar menos" : `Ver todas (${lista.length})`}</button>}
     {!anotando && <button type="button" className="ghost wide" style={{ marginTop: 10 }} onClick={() => setAnotando(true)}>+ Anotar referência</button>}
     {anotando && <div className="form-grid" style={{ marginTop: 12 }}>
@@ -13534,8 +13572,9 @@ function ProfissionaisView({ finances, services, profissionais, referencias = []
     </section>
 
     {(abatidos.length > 0 || acertados.length > 0) && <section className="content-card"><div className="card-head"><div><p className="kicker">HISTÓRICO</p><h3>Já acertado</h3></div></div>
-      {acertados.map((t) => <div className="finance-row" key={t.id}><div><strong>{t.descricao.replace(MAO_DE_OBRA_ACERTADA_TAG, "").replace(/^Mão de obra\s*-\s*/i, "")}</strong><span>{compactDate(t.data)} · pago no acerto</span></div><b>{money(t.valor)}</b></div>)}
-      {abatidos.map((v) => <div className="finance-row" key={v.id}><div><strong>{v.descricao.replace(VALE_ABATIDO_TAG, "")}</strong><span>{compactDate(v.data)} · vale abatido</span></div><b className="saida">− {money(v.valor)}</b></div>)}
+      {/* O histórico repetia em negrito a anotação inteira de cada acerto (até dez linhas por lançamento). */}
+      {acertados.map((t) => <div className="acerto-antigo" key={t.id}><LinhaQueAbre descricao={t.descricao.replace(MAO_DE_OBRA_ACERTADA_TAG, "").replace(/^Mão de obra\s*-\s*/i, "")} nome="Mão de obra" valor={money(t.valor)}>{compactDate(t.data)} · pago no acerto</LinhaQueAbre></div>)}
+      {abatidos.map((v) => <div className="acerto-antigo" key={v.id}><LinhaQueAbre descricao={v.descricao.replace(VALE_ABATIDO_TAG, "")} nome="Vale" valor={`− ${money(v.valor)}`} classe="saida">{compactDate(v.data)} · vale abatido</LinhaQueAbre></div>)}
     </section>}
   </div>;
 }
@@ -13587,18 +13626,24 @@ function tituloDaConta(descricao, max = 90) {
 }
 // A anotação inteira, só quando ela diz mais do que o nome curto já mostra.
 function restoDaConta(descricao) { const inteira = descricaoFinanceiraVisivel(descricao).trim(); return inteira.length > tituloDaConta(descricao).length + 3 ? inteira : ""; }
-// Cabeçalho de uma conta em A pagar. Igual à lista do Financeiro (15/10/2026): linha curta, e o toque abre a anotação.
-function CabecalhoDaConta({ conta, hoje }) {
+// Linha de dinheiro que cabe em duas linhas. Igual à lista do Financeiro (15/10/2026): nome curto, e o toque abre a anotação.
+function LinhaQueAbre({ descricao, nome = "", valor, classe = "", children }) {
   const [aberta, setAberta] = useState(false);
-  const resto = restoDaConta(conta.descricao);
+  const resto = restoDaConta(descricao);
   const miolo = <>
-    <span className="conta-topo"><strong>{tituloDaConta(conta.descricao) || conta.categoria}</strong><b className="saida">{money(conta.valor)}</b></span>
-    <span className="conta-quando">{(conta.data || "") < hoje ? <em>Venceu {compactDate(conta.data)}</em> : <>Vence {compactDate(conta.data)}</>} · {conta.escopo === "pessoal" ? "Pessoal" : "Empresa"} · {conta.categoria}{resto ? <i aria-hidden="true"> {aberta ? "▴" : "▾"}</i> : null}</span>
+    <span className="conta-topo"><strong>{tituloDaConta(descricao) || nome}</strong><b className={classe}>{valor}</b></span>
+    <span className="conta-quando">{children}{resto ? <i aria-hidden="true"> {aberta ? "▴" : "▾"}</i> : null}</span>
   </>;
   return <>
     {resto ? <button type="button" className="conta-cab" aria-expanded={aberta} onClick={() => { vibrar(6); setAberta(!aberta); }}>{miolo}</button> : <div className="conta-cab">{miolo}</div>}
     {aberta && <p className="conta-anotacao">{resto}</p>}
   </>;
+}
+// Cabeçalho de uma conta em A pagar.
+function CabecalhoDaConta({ conta, hoje }) {
+  return <LinhaQueAbre descricao={conta.descricao} nome={conta.categoria} valor={money(conta.valor)} classe="saida">
+    {(conta.data || "") < hoje ? <em>Venceu {compactDate(conta.data)}</em> : <>Vence {compactDate(conta.data)}</>} · {conta.escopo === "pessoal" ? "Pessoal" : "Empresa"} · {conta.categoria}
+  </LinhaQueAbre>;
 }
 // Compra antiga entrou sem fornecedor e fica pedindo atenção. "Conferido" é só a marca de que o Diego já olhou
 // e está certo - nunca apaga o lançamento (Regra Nº 7), só tira do que precisa de revisão.
@@ -15134,9 +15179,10 @@ function CustomersView({ customers, services, search, setSearch, onOpenFicha }) 
     .filter((customer) => buscaBate(search, [nomeDoCliente(customer), customer.telefone], [customer.telefone])
       || String(customer.cidade || "").toLowerCase().includes(String(search || "").trim().toLowerCase()))
     .filter((customer) => !soQuebrados || telefoneCorrigivel(customer.telefone));
+  const partes = useEmPartes(visible, `${soQuebrados}|${search}`);
   return <section className="content-card full"><div className="card-head"><div><p className="kicker">BASE ÚNICA</p><h3>{visible.length} clientes</h3></div><input className="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, telefone ou cidade" /></div>
     {quebrados.length > 0 && <div className="duplicate-warning"><b>⚠ {quebrados.length} ficha(s) com telefone que não abre o WhatsApp</b><button onClick={() => setSoQuebrados((v) => !v)}>{soQuebrados ? "Ver todos os clientes" : "Ver só essas fichas"}</button></div>}
-    <div className="customer-list">{visible.map((customer) => {
+    <div className="customer-list">{partes.mostrados.map((customer) => {
       // CARD DE CLIENTE NO PADRÃO NOVO (Diego, 12/10/2026: "mudança nos cards do cliente, no visual"): em vez de
       // "2 ativo(s)", chips por status do que está vivo, o prazo mais perto e um aviso quando falta telefone/endereço.
       const vivos = services.filter((service) => service.cliente_id === customer.id && STATUS_VIVOS.includes(service.status));
@@ -15157,7 +15203,8 @@ function CustomersView({ customers, services, search, setSearch, onOpenFicha }) 
           {(comPrazo || proxima) && <em className="cliente-proxima"><span className="tres-linhas">{comPrazo && <time className={passou ? "passou" : ""}>{prazoComRotulo(comPrazo)}</time>}{comPrazo && proxima && " · "}{proxima && `→ ${acaoDeAgora(proxima)}`}</span></em>}
         </div>
         <b className="cliente-seta">{vivos.length ? vivos.length : ""}<i>›</i></b>
-      </article>; })}</div></section>;
+      </article>; })}</div>
+    <MaisDaLista faltam={partes.faltam} mais={partes.mais} /></section>;
 }
 
 // LOCALIZAÇÃO EXATA DO CLIENTE — item LOC-CLIENTE-20260823-1446.
