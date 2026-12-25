@@ -57,6 +57,8 @@ test('a escolha entra antes de desenhar, o menu "⋯" troca o tema e os três lu
   assert.match(source, /TEMAS\.map\(\(t\) => <button/);
   assert.match(source, /setTema\(t\.id\)/);
   assert.match(source, /window\.localStorage\.setItem\("tb-tema", tema\)/);
+  // escolher um tema deixa o "⋯" aberto pra comparar; tocar numa aba tem que fechar, senão a tela troca por trás dele
+  assert.match(source, /const irParaAba = [^\n]*setMenuTopo\(false\)/);
 });
 
 test('as letras do site existem no repositório', () => {
@@ -186,7 +188,7 @@ test('veludo e linho: nenhum estado de card perde a cor', () => {
   assert.ok(regrasDoVeludo.findIndex((r) => cor(r) && fraca(r)) < regrasDoVeludo.findIndex((r) => cor(r) && !fraca(r)), 'o "sem cor" vem antes das cores');
   // todo `.card.estado{border-left-color}` do app tem a cor dele no veludo
   const doTema = regrasDoVeludo.filter(cor).map((r) => r.sel).join(' ');
-  const base = css.slice(0, css.indexOf('/* TEMA VELUDO E LINHO'));
+  const base = css.slice(0, css.indexOf('html[data-tema="veludo"]'));
   const cards = 'compromisso-card|agenda-dia-card|funil-item|rotina-item|proposta-item|pessoal-item|encaixe-item|mat-loja|lead-item|contador-agua';
   const estados = new Set([...base.matchAll(new RegExp(`\\.(?:${cards})\\.([\\w-]+)(?=[,{])[^{}]*\\{[^}]*border(?:-left)?-color:`, 'g'))].map((m) => m[1]));
   assert.ok(estados.size >= 12, `achei só ${[...estados]}`);

@@ -6440,7 +6440,9 @@ function Home() {
   ];
   const temDados = demo || salvoDesde != null || offlineDesde != null || recargaN > 0;
   // Item que aponta pra página própria sai do app; o resto continua trocando de aba aqui dentro.
-  const irParaAba = (item) => { if (item.pagina) { window.location.href = item.pagina; return; } if (item.id !== tab) vibrar(8); else window.scrollTo({ top: 0, behavior: "smooth" }); setTab(item.id); setSelectedId(null); };
+  // O "⋯" fecha junto (25/12/2026): escolher um tema deixa o menu aberto pra comparar, e a barra de baixo fica por cima do
+  // pano dele. Sem isto, tocar numa aba pra ver o tema lá trocava a tela por trás do menu.
+  const irParaAba = (item) => { if (item.pagina) { window.location.href = item.pagina; return; } if (item.id !== tab) vibrar(8); else window.scrollTo({ top: 0, behavior: "smooth" }); setMenuTopo(false); setTab(item.id); setSelectedId(null); };
 
   if (abaAnterior.current.tab !== tab) {
     const de = nav.findIndex((item) => item.id === abaAnterior.current.tab), para = nav.findIndex((item) => item.id === tab);
