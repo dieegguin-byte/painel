@@ -65,6 +65,7 @@ jobs:
           tests/abre-com-o-salvo.test.cjs
           tests/contas-a-pagar.test.cjs
           tests/acao-de-agora.test.cjs
+          tests/anotacao-nao-some.test.cjs
           tests/sw-documento.test.cjs
           tests/avisos-agua-calada.test.cjs
           tests/busca-acha.test.cjs

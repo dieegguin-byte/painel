@@ -3524,6 +3524,11 @@ function trocarMetaEvento(conversa, patch) {
   if (indice < 0) throw new Error("Checkpoint sem metadado operacional.");
   return msgs.map((m, i) => i === indice ? { ...m, meta: { ...m.meta, ...patch, resultado: { ...(m.meta.resultado || {}), ...(patch.resultado || {}) } } } : m);
 }
+// RECUSA NÃO É FALHA (25/12/2026). "Ainda tem material em aberto" sai ANTES de qualquer gravação e a tela pede um segundo
+// toque. Guardada como falha, ela prendia o eventoId com os dados do primeiro: o segundo toque (com o sim dele) e o do dia
+// seguinte (com a data nova) voltavam "o mesmo eventoId foi reutilizado com dados diferentes", a entrega não saía mais pelo
+// app e a Caixa ganhava um RETOMAR sem nada pra retomar.
+function recusaSemGravar(mensagem) { return /^MATERIAL_PENDENTE:/.test(String(mensagem || "")); }
 async function iniciarEventoOperacao(db, evento) {
   const eventoId = String(evento?.eventoId || "").trim();
   const tipoEvento = String(evento?.tipo || "").trim();
@@ -3546,10 +3551,11 @@ async function iniciarEventoOperacao(db, evento) {
   const atual = inserido.data;
   const metaAtual = metaEventoOperacao(atual);
   if (!metaAtual || metaAtual.evento_id !== eventoId || metaAtual.tipo_evento !== tipoEvento) throw new Error("Colisão de checkpoint operacional.");
-  if (metaAtual.fingerprint !== fingerprint) throw new Error("O mesmo eventoId foi reutilizado com dados diferentes. Registre uma correção com novo id.");
+  const recusado = recusaSemGravar(metaAtual.ultimo_erro);
+  if (metaAtual.fingerprint !== fingerprint && !recusado) throw new Error("O mesmo eventoId foi reutilizado com dados diferentes. Registre uma correção com novo id.");
   if (atual.processado && metaAtual.estado === "concluido") return { id, jaConcluido: true, resultado: metaAtual.resultado || {} };
   if (inserido.jaExistia) {
-    const conversa = trocarMetaEvento(atual.conversa, { estado: "aplicando", etapa: metaAtual.etapa || "retomada", ultimo_erro: null });
+    const conversa = trocarMetaEvento(atual.conversa, { ...(recusado ? { fingerprint } : {}), estado: "aplicando", etapa: metaAtual.etapa || "retomada", ultimo_erro: null });
     const { error } = await db.from("caixa_entrada").update({ status: "novo", processado: false, conversa }).eq("id", id);
     if (error) throw error;
   }
@@ -3579,10 +3585,11 @@ async function falharEventoOperacao(db, checkpointId, error) {
     if (!item) return;
     const meta = metaEventoOperacao(item);
     const mensagem = error?.message || String(error);
-    const conversa = trocarMetaEvento(item.conversa, { estado: "falhou", ultimo_erro: mensagem, falhou_em: new Date().toISOString() });
+    const recusa = recusaSemGravar(mensagem);
+    const conversa = trocarMetaEvento(item.conversa, { estado: recusa ? "recusado" : "falhou", ultimo_erro: mensagem, falhou_em: new Date().toISOString() });
     await db.from("caixa_entrada").update({
-      texto: "RETOMAR " + (meta?.tipo_evento || "operação") + " · " + (meta?.evento_id || checkpointId) + " · " + mensagem,
-      conversa, status: "novo", processado: false,
+      texto: (recusa ? "Sem efeito: " : "RETOMAR ") + (meta?.tipo_evento || "operação") + " · " + (meta?.evento_id || checkpointId) + " · " + mensagem,
+      conversa, status: recusa ? "resolvido" : "novo", processado: recusa, ...(recusa ? { processado_em: new Date().toISOString() } : {}),
     }).eq("id", checkpointId);
   } catch (_) { /* o erro original continua sendo o mais importante */ }
 }
@@ -3885,7 +3892,7 @@ async function aplicarMaterialPlanejadoOperacional(db, eventoId, dados) {
     const { error } = await db.from("servicos").update({
       status: "agendado",
       loja_material: fornecedor.nome, data_entrega_material: entregaMaterial,
-      proxima_acao: plano.rotulo, atualizado_em: new Date().toISOString(),
+      proxima_acao: acaoPorCima(plano.rotulo, servico.proxima_acao), atualizado_em: new Date().toISOString(),
     }).eq("id", servico.id);
     if (error) throw error;
   }
@@ -3938,7 +3945,7 @@ async function aplicarMaterialEmTransitoOperacional(db, eventoId, dados) {
     const { error } = await db.from("servicos").update({
       status: "agendado",
       loja_material: fornecedor.nome, data_entrega_material: dataEntrega,
-      proxima_acao: dataEntrega ? "Aguardar material previsto para " + compactDate(dataEntrega) : "Aguardar chegada do material",
+      proxima_acao: acaoPorCima(dataEntrega ? "Aguardar material previsto para " + compactDate(dataEntrega) : "Aguardar chegada do material", servico.proxima_acao),
       atualizado_em: new Date().toISOString(),
     }).eq("id", servicoId);
     if (error) throw error;
@@ -4012,7 +4019,7 @@ async function aplicarMaterialEmMaosOperacional(db, eventoId, dados) {
     // Ver acaoEhSobreMaterial: etapa de pré-produção escrita por quem conhece o caso segura a produção.
     const preProducaoAberta = !acaoEhSobreMaterial(servico.proxima_acao);
     const podeProduzir = materialResolvido && !preProducaoAberta;
-    const proximaAcaoFinal = preProducaoAberta ? servico.proxima_acao
+    const proximaAcaoFinal = preProducaoAberta ? acaoDeAgora(servico.proxima_acao)
       : podeProduzir ? (dados.proximaAcao || "Produzir e acompanhar o prazo")
       : (estadoMaterial.faltaAnotado.length ? "Comprar o material" : "Buscar materiais restantes");
     // NUNCA REBAIXAR: material chegando não tira da produção um serviço que já estava produzindo.
@@ -4020,7 +4027,7 @@ async function aplicarMaterialEmMaosOperacional(db, eventoId, dados) {
     const { data: atualizado, error } = await db.from("servicos").update({
       status: statusFinal,
       loja_material: fornecedor.nome, data_entrega_material: dados.data || hojeISO(),
-      proxima_acao: proximaAcaoFinal,
+      proxima_acao: preProducaoAberta ? servico.proxima_acao : acaoPorCima(proximaAcaoFinal, servico.proxima_acao),
       atualizado_em: new Date().toISOString(),
     }).eq("id", servicoId).select("status").single();
     if (error) throw error;
@@ -4074,8 +4081,25 @@ async function materialPendenteDoServico(db, servico) {
 // descreve uma etapa real — essa a compra não pode apagar, e enquanto ela existir a produção não começou.
 const ACOES_ESCRITAS_PELO_APP = ["comprar o material", "buscar materiais restantes", "aguardar chegada do material", "produzir e acompanhar o prazo"];
 function acaoEhSobreMaterial(texto) {
-  const t = String(texto || "").trim().toLowerCase();
+  const t = acaoDeAgora(texto).toLowerCase(); // só a de agora: a anotação antiga fica embaixo da frase do app (acaoPorCima)
   return !t || ACOES_ESCRITAS_PELO_APP.includes(t);
+}
+// AÇÃO NOVA ENTRA EM CIMA, A ANOTAÇÃO FICA (25/12/2026). Os botões do app trocavam `proxima_acao` inteira: fechar o serviço,
+// planejar material, marcar um item da lista de compras ou entregar apagava tudo que a auditoria e o Diego tinham anotado
+// ali (chega a 6 mil letras), sem cópia em lugar nenhum. Agora a frase do app vira a primeira linha e o resto desce, como o
+// encerrar da lista de leads já fazia. Só frase que o próprio app escreveu é trocada em vez de guardada.
+const FRASES_DO_APP = [...ACOES_ESCRITAS_PELO_APP, "planejar compra do material", "definir próxima ação"];
+function acaoPorCima(nova, antiga) {
+  const linhas = String(antiga || "").split("\n");
+  while (linhas.length && (!linhas[0].trim() || FRASES_DO_APP.includes(linhas[0].trim().toLowerCase()))) linhas.shift();
+  const resto = linhas.join("\n").trim();
+  if (!resto || resto === nova || resto.startsWith(nova + "\n")) return resto || nova;
+  return `${nova}\n${resto}`;
+}
+// Pras telas que só têm a cópia carregada do serviço: relê a anotação antes de gravar, pra não guardar embaixo uma velha.
+async function acaoPorCimaDoBanco(db, servicoId, nova) {
+  const atual = await lerRegistro(db, "servicos", servicoId, "proxima_acao");
+  return acaoPorCima(nova, atual?.proxima_acao);
 }
 // A próxima ação tem que dizer o que acontece de verdade: comprar, esperar chegar ou produzir. Comprar vem na
 // frente de esperar — é o que depende dele.
@@ -4115,7 +4139,7 @@ async function aplicarListaCompraConfirmadaOperacional(db, eventoId, dados) {
   // produção começou. Próxima ação específica (moldes, medidas, entregar ao profissional) segura os dois.
   const preProducaoAberta = !acaoEhSobreMaterial(servico.proxima_acao);
   const podeProduzir = !estado.pendente && !preProducaoAberta;
-  const patch = { proxima_acao: preProducaoAberta ? servico.proxima_acao : proximaAcaoPorMaterial(estado), atualizado_em: new Date().toISOString() };
+  const patch = { proxima_acao: preProducaoAberta ? servico.proxima_acao : acaoPorCima(proximaAcaoPorMaterial(estado), servico.proxima_acao), atualizado_em: new Date().toISOString() };
   if (podeProduzir && servico.status === "agendado") patch.status = "producao";
   const { data: atualizado, error } = await db.from("servicos").update(patch).eq("id", servicoId).select("status").single();
   if (error) throw error;
@@ -4135,6 +4159,7 @@ async function aplicarCompromissoConcluidoOperacional(db, eventoId, dados) {
   let statusServico = null;
   let proximaAcaoFinal = dados.proximaAcao ?? null;
   let movelNaOficinaSemProducao = false;
+  let anotacaoTirada = "";
   if (servicoId) {
     // BUSCOU O MÓVEL = A PRODUÇÃO COMEÇOU. Diego, 04/08: "marquei o serviço do Leandro que estava para buscar
     // e não mudou status para produção automaticamente e não deu opção de material em mãos ou entregue como
@@ -4185,7 +4210,8 @@ async function aplicarCompromissoConcluidoOperacional(db, eventoId, dados) {
         patchExtra.materiais_necessarios = [{ item: "(anotar o material deste serviço)", comprado: false }];
       }
     }
-    const patch = { proxima_acao: proximaAcao, atualizado_em: new Date().toISOString(), ...patchExtra };
+    if (!proximaAcao) anotacaoTirada = String(servico?.proxima_acao || "").trim();
+    const patch = { proxima_acao: proximaAcao ? acaoPorCima(proximaAcao, servico?.proxima_acao) : null, atualizado_em: new Date().toISOString(), ...patchExtra };
     if (novoStatus) patch.status = novoStatus;
     const { error } = await db.from("servicos").update(patch).eq("id", servicoId);
     if (error) throw error;
@@ -4197,7 +4223,8 @@ async function aplicarCompromissoConcluidoOperacional(db, eventoId, dados) {
     // O histórico precisa distinguir os dois desfechos: entrou em produção de verdade, ou o móvel chegou na
     // oficina e está parado esperando material. Antes só existia a primeira frase, mesmo quando faltava item.
     detalhe: "Agenda #" + agenda.id + (servicoId ? " · serviço #" + servicoId : "")
-      + (statusServico === "producao" ? " · entrou em produção" : (movelNaOficinaSemProducao ? " · móvel na oficina, aguardando material" : "")),
+      + (statusServico === "producao" ? " · entrou em produção" : (movelNaOficinaSemProducao ? " · móvel na oficina, aguardando material" : ""))
+      + (anotacaoTirada ? " · anotação que estava no serviço: " + anotacaoTirada : ""),
   });
   return { agendaId: agendaFeita.id, servicoId, statusServico, proximaAcao: proximaAcaoFinal, historicoId: historico.id };
 }
@@ -4228,7 +4255,8 @@ async function aplicarEntregaConcluidaOperacional(db, eventoId, dados) {
   const valor = validarValorPositivo(dados.valor || servico.valor_orcamento, "valor do serviço");
   const dataReal = dados.data || hojeISO();
   const { data: atualizado, error } = await db.from("servicos").update({
-    status: "entregue", valor_orcamento: valor, proxima_acao: null, atualizado_em: new Date().toISOString(),
+    status: "entregue", valor_orcamento: valor, atualizado_em: new Date().toISOString(),
+    proxima_acao: servico.proxima_acao ? acaoPorCima("Entregue em " + dataReal.split("-").reverse().join("/"), servico.proxima_acao) : null,
   }).eq("id", servicoId).select("*").single();
   if (error) throw error;
   const agendaFeita = agenda ? await concluirAgendaDaOperacao(db, agenda.id, dataReal, servicoId) : null;
@@ -4304,7 +4332,7 @@ async function aplicarServicoFechadoOperacional(db, eventoId, dados) {
   const valor = valorServico ? validarValorPositivo(valorServico, "valor do orçamento") : servico.valor_orcamento;
   const { data: atualizado, error } = await db.from("servicos").update({
     status: "agendado", prazo, valor_orcamento: valor || null,
-    proxima_acao: dados.fornecedorId ? "Planejar compra do material" : (dados.proximaAcao || "Definir próxima ação"),
+    proxima_acao: acaoPorCima(dados.fornecedorId ? "Planejar compra do material" : (dados.proximaAcao || "Definir próxima ação"), servico.proxima_acao),
     atualizado_em: new Date().toISOString(),
   }).eq("id", servico.id).select("*").single();
   if (error) throw error;
@@ -9656,7 +9684,7 @@ function tipoDoItemDaCaixa(item, agoraMs = Date.now()) {
   if (remarcacao && !remarcacao.agenda_sucessora_id) return "remarcacao";
   const operacao = metaEventoOperacao(item);
   if (operacao) {
-    if (operacao.estado === "concluido") return "operacao_concluida";
+    if (["concluido", "recusado"].includes(operacao.estado)) return "operacao_concluida";
     const criado = Date.parse(item.criado_em || "");
     const parado = Number.isFinite(criado) ? agoraMs - criado : Infinity;
     return operacao.estado === "falhou" || parado > CAIXA_OPERACAO_TRAVADA_MIN * 60000 ? "operacao_travada" : "operacao_em_curso";
@@ -11372,7 +11400,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
       const { error: aErr } = await db.from("agenda").update({ data, hora, tipo: "presencial", cidade: svc?.clientes?.cidade || null, local: svc?.clientes?.cidade || null }).eq("id", a.id);
       if (aErr) throw aErr;
       if (svc) {
-        const { error } = await db.from("servicos").update({ tentativas: 0, prazo: data, proxima_acao: `Cliente respondeu — combinado para ${compactDate(data)}`, atualizado_em: new Date().toISOString() }).eq("id", svc.id);
+        const { error } = await db.from("servicos").update({ tentativas: 0, prazo: data, proxima_acao: await acaoPorCimaDoBanco(db, svc.id, `Cliente respondeu — combinado para ${compactDate(data)}`), atualizado_em: new Date().toISOString() }).eq("id", svc.id);
         if (error) throw error;
       }
       await db.from("historico").insert({ o_que: `Cobrança respondida: ${svc?.clientes?.nome || a.titulo}`, por: "diego", detalhe: `Cliente respondeu e combinou ${compactDate(data)} ${hora}. Saiu da fila de cobrança e virou compromisso.` });
@@ -11410,7 +11438,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
     try {
       if (svc) {
         const motivo = `Encerrado por Diego em ${compactDate(today)} após ${nTent} tentativa(s) de contato sem retorno.`;
-        const { error } = await db.from("servicos").update({ status: "perdido", proxima_acao: motivo, atualizado_em: new Date().toISOString() }).eq("id", svc.id);
+        const { error } = await db.from("servicos").update({ status: "perdido", proxima_acao: await acaoPorCimaDoBanco(db, svc.id, motivo), atualizado_em: new Date().toISOString() }).eq("id", svc.id);
         if (error) throw error;
         await db.from("historico").insert({ o_que: `Cobrança encerrada: ${svc.clientes?.nome || a.titulo}`, por: "diego", detalhe: motivo });
       }
@@ -12473,7 +12501,7 @@ function ConcluirModal({ db, demo, notify, appt, materiais, fornecedores, servic
         if (hErr) throw hErr;
       }
       if (appt.servico_id) {
-        const { error: sErr } = await db.from("servicos").update({ proxima_acao: "Remarcar — " + pendente.trim().slice(0, 140), atualizado_em: new Date().toISOString() }).eq("id", appt.servico_id);
+        const { error: sErr } = await db.from("servicos").update({ proxima_acao: await acaoPorCimaDoBanco(db, appt.servico_id, "Remarcar — " + pendente.trim().slice(0, 140)), atualizado_em: new Date().toISOString() }).eq("id", appt.servico_id);
         if (sErr) throw sErr;
       }
       // SÓ AGORA a alteração destrutiva na agenda original. "Feito" só quando a data já tinha chegado (hoje
@@ -12575,7 +12603,7 @@ function ExplicarModal({ db, demo, notify, item, kind, onClose, onDone }) {
           if (hErr) throw hErr;
         }
         if (alvoServico) {
-          const { error: sErr } = await db.from("servicos").update({ proxima_acao: "Remarcar — " + texto.trim().slice(0, 140), atualizado_em: new Date().toISOString() }).eq("id", alvoServico);
+          const { error: sErr } = await db.from("servicos").update({ proxima_acao: await acaoPorCimaDoBanco(db, alvoServico, "Remarcar — " + texto.trim().slice(0, 140)), atualizado_em: new Date().toISOString() }).eq("id", alvoServico);
           if (sErr) throw sErr;
         }
         if (item.data && item.data <= hojeISO()) {
@@ -14508,11 +14536,12 @@ function ListaDeCompras({ services, db, demo, mode, notify, onChanged }) {
     try {
       const patch = { materiais_necessarios: novaLista, atualizado_em: new Date().toISOString() };
       const pendentes = novaLista.filter((m) => !m.comprado).length;
-      const acaoAtual = (servico.proxima_acao || "").toLowerCase();
+      const anotado = (await lerRegistro(db, "servicos", servico.id, "proxima_acao"))?.proxima_acao;
+      const acaoAtual = acaoDeAgora(anotado).toLowerCase();
       // Voltou a faltar material: isso passa na frente de qualquer outra ação. Zerou: só troca se a ação que
-      // estava lá era sobre material — pra não apagar uma instrução específica que o Diego tenha escrito.
-      if (pendentes) patch.proxima_acao = "Comprar o material";
-      else if (!acaoAtual || /material/.test(acaoAtual)) patch.proxima_acao = "Produzir e acompanhar o prazo";
+      // estava lá era sobre material — pra não tirar da frente uma instrução específica que o Diego tenha escrito.
+      if (pendentes) patch.proxima_acao = acaoPorCima("Comprar o material", anotado);
+      else if (!acaoAtual || /material/.test(acaoAtual)) patch.proxima_acao = acaoPorCima("Produzir e acompanhar o prazo", anotado);
       // O STATUS SÓ MUDA NO CONFIRMAR, NUNCA NO CHECKBOX. Diego, 04/08: "Solange lá em compras não confirmei
       // os materiais e já mudou status". Eu tinha ligado a mudança ao último item marcado — mas marcar é
       // "peguei este item", e confirmar é "acabou, pode tirar da lista". Mexer no status antes do confirmar

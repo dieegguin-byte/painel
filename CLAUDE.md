@@ -120,7 +120,9 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
    - `proxima_acao` é diário (a anotação nova entra em cima, com `[dd/mm quem]`): lista e sugestão de mensagem usam
      `acaoDeAgora(texto)` com a classe `tres-linhas`; card e ficha usam `<AcaoComHistorico>`, que guarda as antigas atrás de
      "ver as N anotações". Texto comprido (obs, descrição) passa por `<TextoLongo>`. Nunca imprima `proxima_acao` crua
-     (`tests/acao-de-agora.test.cjs`);
+     (`tests/acao-de-agora.test.cjs`). Botão que grava uma ação nova passa por `acaoPorCima(nova, antiga)`: a frase do app
+     entra em cima e o combinado do cliente fica embaixo (`tests/anotacao-nao-some.test.cjs`, que também roda a entrega
+     inteira pela porta única com um banco de mentira);
    - `// ===== DOMÍNIO PESSOAIS` (`PessoaisCard`), `PropostasCard`, `RotinasCard`, `ContadorAgua`;
    - `// ===== A CAIXA VOLTA COMO FILA` (`CaixaCard`, `CaixaView`, `CaixaForm*`);
    - cards do Painel: `RetornosVencidosCard`, `CapacidadeCard`, `MateriaisCard`, `GrupoRecolhivel`,
