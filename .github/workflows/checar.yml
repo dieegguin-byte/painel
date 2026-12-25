@@ -62,6 +62,15 @@ jobs:
           tests/whatsapp-de-fora.test.cjs
           tests/cards-ligados-saida.test.cjs
           tests/abrir-sem-babel.test.cjs
+          tests/abre-com-o-salvo.test.cjs
+          tests/contas-a-pagar.test.cjs
+          tests/acao-de-agora.test.cjs
+          tests/data-do-servico.test.cjs
+          tests/anotacao-nao-some.test.cjs
+          tests/listas-em-partes.test.cjs
+          tests/acertos-de-tela.test.cjs
+          tests/caixa-um-numero.test.cjs
+          tests/de-onde-saiu.test.cjs
           tests/sw-documento.test.cjs
           tests/avisos-agua-calada.test.cjs
           tests/busca-acha.test.cjs

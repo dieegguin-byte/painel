@@ -4,6 +4,8 @@
 // nova.html (o do <head>, que carrega as bibliotecas, e o último, que monta o app) num navegador de mentira e confere:
 //   · abertura com a cópia compilada guardada: o Babel nem é pedido, e o app abre até com o CDN do Babel fora do ar;
 //   · versão nova (ou aparelho sem cache): o Babel entra, compila uma vez e guarda;
+//   · versão nova com a cópia já compilada na publicação (nova.compilado.js, 25/12/2026): o app abre com ela, sem Babel, e
+//     guarda; cópia de outra versão, ausente, com erro ou parada no meio do caminho cai no Babel, como antes;
 //   · biblioteca que não baixa: aparece a tela de socorro em vez de tela preta.
 // Não abre o app de verdade nem fala com a rede: as bibliotecas são objetos vazios e o "Babel" só carimba o texto.
 const { test } = require('node:test');
@@ -11,7 +13,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const { webcrypto } = require('node:crypto');
+const { webcrypto, createHash } = require('node:crypto');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'nova.html'), 'utf8');
 const soltos = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
@@ -43,15 +45,17 @@ function novoArmazem() {
 const QUAL = (url) => (/supabase-js/.test(url) ? 'supabase' : /react-dom/.test(url) ? 'ReactDOM' : /\/react@/.test(url) ? 'React' : /babel/.test(url) ? 'Babel' : null);
 
 // Uma abertura do app. `armazem` é o cache do aparelho (ou null: aparelho sem Cache Storage); `falha(nome, url)`
-// diz quais downloads de biblioteca dão erro; `fonte` é o texto do app naquela versão.
-function abrir({ armazem = novoArmazem(), falha = () => false, fonte = 'const versao = 1;' } = {}) {
+// diz quais downloads de biblioteca dão erro; `fonte` é o texto do app naquela versão; `servidor` responde o pedido do
+// nova.compilado.js (sem ele, a página nem tem `fetch`, que é o caso mais pobre).
+function abrir({ armazem = novoArmazem(), falha = () => false, fonte = 'const versao = 1;', servidor = null } = {}) {
   const pedidos = [], injetados = [], compilacoes = [];
   const raiz = { dataset: {}, children: [], innerHTML: '', querySelector: () => null };
   const outros = {};
   const janela = {
-    console, URL, TextEncoder, Response, crypto: webcrypto, clearTimeout,
+    console, URL, TextEncoder, TextDecoder, Response, crypto: webcrypto, clearTimeout,
     // O cão de guarda de 20 s não pode segurar o teste aberto: timers longos ficam só anotados.
-    setTimeout: (fn, ms) => (ms >= 20000 ? 0 : setTimeout(fn, ms)),
+    // A espera da cópia pronta (8 s) corre depressa, pelo mesmo motivo.
+    setTimeout: (fn, ms) => (ms >= 20000 ? 0 : setTimeout(fn, Math.min(ms, 60))),
     location: { href: ENDERECO, pathname: '/painel/nova.html', search: '', hash: '', replace() {}, reload() {} },
     navigator: {}, // sem serviceWorker: o registro do sw.js fica fora deste teste
     performance: { getEntriesByType: () => [] },
@@ -61,6 +65,8 @@ function abrir({ armazem = novoArmazem(), falha = () => false, fonte = 'const ve
   };
   janela.window = janela;
   if (armazem) janela.caches = armazem;
+  const buscas = [];
+  if (servidor) janela.fetch = (url, opcoes) => { buscas.push({ url, cache: opcoes && opcoes.cache }); return servidor(url); };
   const FALSAS = {
     supabase: () => ({}), React: () => ({}), ReactDOM: () => ({}),
     Babel: () => ({ transform(src, opcoes) { compilacoes.push(opcoes); return { code: '/* compilado */' + src }; } }),
@@ -79,7 +85,7 @@ function abrir({ armazem = novoArmazem(), falha = () => false, fonte = 'const ve
   vm.createContext(janela);
   vm.runInContext(cabeca, janela, { filename: 'nova.html (boot do head)' });
   vm.runInContext(rodape, janela, { filename: 'nova.html (boot do fim)' });
-  return { pedidos, injetados, compilacoes, raiz, armazem, pediu: (nome) => pedidos.filter((u) => QUAL(u) === nome).length };
+  return { pedidos, injetados, compilacoes, raiz, armazem, buscas, pediu: (nome) => pedidos.filter((u) => QUAL(u) === nome).length };
 }
 
 async function ate(condicao, oQue) {
@@ -186,4 +192,57 @@ test('React não baixa: tela de socorro dizendo qual biblioteca faltou, mesmo co
   assert.equal(segunda.raiz.dataset.socorro, '1');
   assert.equal(segunda.injetados.length, 0, 'o app não pode ser injetado sem o React na página');
   assert.match(segunda.raiz.innerHTML, /não carregou: .*React/);
+});
+
+// ===== A CÓPIA QUE JÁ VEM COMPILADA NA PUBLICAÇÃO (nova.compilado.js, 25/12/2026) =====
+const compiladoDe = (fonte) => {
+  const linha = (total) => `/*tb-fonte:${createHash('sha256').update(fonte, 'utf8').digest('hex')}:${String(total).padStart(9, '0')}*/\n`;
+  const corpo = `/* pronto */${fonte}\n`;
+  return linha(linha(0).length + corpo.length) + corpo;
+};
+const responde = (texto, status = 200) => async () => new Response(texto, { status });
+
+test('versão nova com a cópia pronta na publicação: abre com ela, sem Babel, e guarda pra próxima', async () => {
+  const a = abrir({ servidor: responde(compiladoDe('const versao = 1;')) });
+  await abriu(a);
+  assert.equal(a.raiz.dataset.socorro, undefined);
+  assert.equal(a.pediu('Babel'), 0, 'o Babel não pode ser pedido quando a cópia pronta serve');
+  assert.equal(a.compilacoes.length, 0);
+  assert.deepEqual(a.injetados, [compiladoDe('const versao = 1;')]);
+  assert.deepEqual(a.buscas, [{ url: './nova.compilado.js', cache: 'no-cache' }], 'sem no-cache o celular usaria a cópia da versão anterior por até 10 min');
+  await ate(() => guardados(a.armazem).length === 1, 'a cópia pronta entrar no cache do aparelho');
+  const depois = abrir({ armazem: a.armazem, servidor: () => { throw new Error('não era pra pedir'); } });
+  await abriu(depois);
+  assert.equal(depois.buscas.length, 0, 'com a cópia guardada, a abertura seguinte não pede nada ao servidor');
+  assert.equal(depois.injetados.length, 1);
+});
+
+test('cópia pronta de OUTRA versão nunca roda: compila o fonte desta página', async () => {
+  const a = abrir({ fonte: 'const versao = 2;', servidor: responde(compiladoDe('const versao = 1;')) });
+  await abriu(a);
+  assert.equal(a.pediu('Babel'), 1);
+  assert.deepEqual(a.injetados, ['/* compilado */const versao = 2;']);
+});
+
+test('cópia pronta que chegou cortada não roda nem fica guardada: compila o fonte', async () => {
+  const a = abrir({ servidor: responde(compiladoDe('const versao = 1;').slice(0, -5)) });
+  await abriu(a);
+  assert.equal(a.pediu('Babel'), 1);
+  assert.deepEqual(a.injetados, ['/* compilado */const versao = 1;']);
+});
+
+test('cópia pronta ausente, trocada por página de operadora, com erro de rede ou parada: compila como sempre', async () => {
+  const casos = {
+    '404': responde('não existe', 404),
+    'página de operadora com status 200': responde('<html>Faça login na rede</html>'),
+    'erro de rede': async () => { throw new TypeError('Failed to fetch'); },
+    'resposta que nunca chega': () => new Promise(() => {}),
+  };
+  for (const [nome, servidor] of Object.entries(casos)) {
+    const a = abrir({ servidor });
+    await abriu(a);
+    assert.equal(a.raiz.dataset.socorro, undefined, nome + ': caiu na tela de socorro');
+    assert.equal(a.pediu('Babel'), 1, nome);
+    assert.deepEqual(a.injetados, ['/* compilado */const versao = 1;'], nome);
+  }
 });

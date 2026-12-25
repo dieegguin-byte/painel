@@ -20,9 +20,15 @@ que são longos e explicam o porquê de cada decisão (não apague comentários 
 
 - Publicar = fazer merge na `main` (o Pages serve a `main`). **Só com o "V" do Diego** no projeto. PR que
   toca dado de cliente pediu palavra explícita dele (caso do PR 197).
-- Não existe build: o `nova.html` que está na `main` é o que o celular baixa. O Babel compila uma vez por
-  versão e guarda em Cache Storage (`tb-babel-v1`, chave = SHA-256 do fonte); nada a fazer nisso. Desde 11/11/2026
-  o Babel só é baixado quando há o que compilar, e a troca de versão do `sw.js` não apaga esse cache.
+- O `nova.html` que está na `main` é o app que o celular baixa. Do lado dele vai o `nova.compilado.js` (desde
+  25/12/2026): o mesmo fonte já compilado, com o número (SHA-256) do fonte e o tamanho na primeira linha. Na primeira
+  abertura depois de publicar o celular usa essa cópia, se o número bate, e não baixa o Babel (celular simulado: de 16 a
+  18 s pra 5,5 s em 4G fraco, de 10 a 11 s pra 2,3 s em 4G bom). Número diferente, arquivo cortado, 4 s sem chegar nada
+  ou ritmo que ainda pediria mais de 5 s: compila no aparelho, como antes (`doServidor`).
+  **Mudou o `nova.html`? Rode `BAHIA_BABEL_PATH=<caminho>/babel.min.js node ferramentas/compilar.cjs` e mande os dois
+  arquivos juntos** (`tests/nova-compila.test.cjs` reprova se ficarem diferentes). Conflito nesse arquivo no merge:
+  gere de novo, nunca edite à mão. O compilado fica guardado no aparelho em Cache Storage (`tb-babel-v1`, chave =
+  SHA-256 do fonte), uma vez por versão, e a troca de versão do `sw.js` não apaga esse cache.
 - O `sw.js` pede o `nova.html` com `cache: 'no-cache'` (o servidor responde 304 quando não mudou; versão nova
   entra na mesma abertura). Com cópia boa guardada, a rede tem 4 s pra responder; passou disso o app abre com a
   cópia e a versão nova fica pra abertura seguinte.
@@ -100,14 +106,36 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      (`ehRemoto`, `paradaFisica`), `// ===== PORTA ÚNICA DA OPERAÇÃO BAHIA` (`processarEventoOperacaoBahia`:
      toda gravação de serviço/financeiro passa por aqui);
    - `function Home()`: estado global, `loadAll` (baixa tudo: serviços, financeiro, clientes, agenda
-     planejada, mural…), canal realtime `operacao-viva` (debounce 0,7 s → `loadAll({ deFora: true })`), cache
-     offline em localStorage `tb-novo-cache-offline`, abas. `criarOrdemDeCargas` decide qual carga vale quando
+     planejada, mural…), canal realtime `operacao-viva` (debounce 0,7 s → `loadAll({ deFora: true })`), abas.
+     A última carga fica guardada em localStorage (`tb-novo-cache-offline`) e abre o app na hora, com a faixa
+     `FaixaDoSalvo` dizendo a idade; a carga nova entra por cima (25/12/2026, `mostrarSalvo`). Enquanto a cópia está na
+     tela, `fetchDoApp` segura a gravação (`TRAVA_DO_SALVO`): espera a carga nova por até 20 s e grava em seguida (a faixa
+     diz que o toque foi pego); sem sinal, recusa com a frase do que fazer. Gravação nova passa pelo cliente `db`, nunca por
+     `fetch` direto na API. Sem sinal o app abre com a cópia mesmo com a sessão vencida. Tela nova não afirma "nenhum…" antes
+     de `temDados`. O que fica no alto do Painel e tem leitura própria nasce do último valor guardado no aparelho (a água, `tb-agua-ultimo`): bloco
+     que chega depois empurra a lista debaixo do dedo. `tests/abre-com-o-salvo.test.cjs`. `criarOrdemDeCargas` decide qual carga vale quando
      várias voltam fora de ordem (carga pedida antes do último toque do Diego não redesenha a tela);
+     Rolagem: a página é uma só. Trocar de aba leva ao alto (`abaNaTela`), e a guarda do botão voltar usa
+     `history.scrollRestoration = "manual"`, senão o navegador devolve a altura antiga e a lista perde o lugar ao fechar a ficha;
    - cards da agenda: `useRecadosAgenda` (Feito/Cancelar/recado/Remarcar/Adiar 1h, Desfazer),
      `AcoesDoCompromisso` (botões do card), `CompromissoCard`, `FocoDoCard`/`FocoGlobal`, alarme
      (`AlarmeCompromisso`), avisos da barra (`fecharAvisosDeCards`, `conferirAvisosNoServidor`).
      `perguntaDoFeito` é a regra única do que o Feito pergunta antes de gravar ("Pagou?" na conta ligada, quanto e
      de onde saiu na compra): botão novo de Feito passa por ela, nunca grava direto;
+   - dinheiro só vira pago dizendo a conta (25/12/2026): "Em caixa" soma só lançamento com conta, então pago sem conta some de
+     A pagar sem mexer no caixa e a Sobra sobe. Botão que paga ou recebe abre `<DeOndeSaiu>` e grava por `darBaixa` ou
+     `dadosDaForma`; o primeiro toque nunca grava. `financeiro.conta` só aceita `nubank_pj`, `nubank_pf`, `infinitepay`,
+     `dinheiro_pj`, `dinheiro_pessoal` ou nulo (`financeiro_conta_check`). Cartão é nulo com "pago no cartão" no texto, porque o
+     dinheiro só sai na fatura (`tests/de-onde-saiu.test.cjs`);
+   - `proxima_acao` é diário (a anotação nova entra em cima, com `[dd/mm quem]`): lista e sugestão de mensagem usam
+     `acaoDeAgora(texto)` com a classe `tres-linhas`; card e ficha usam `<AcaoComHistorico>`, que guarda as antigas atrás de
+     "ver as N anotações". Texto comprido (obs, descrição) passa por `<TextoLongo>`. Nunca imprima `proxima_acao` crua
+     (`tests/acao-de-agora.test.cjs`). Botão que grava uma ação nova passa por `acaoPorCima(nova, antiga)`: a frase do app
+     entra em cima e o combinado do cliente fica embaixo (`tests/anotacao-nao-some.test.cjs`, que também roda a entrega
+     inteira pela porta única com um banco de mentira);
+   - `servicos.prazo` muda de sentido com o status e a tela diz qual é (`rotuloPrazo`): retomar (lead, orçamento), buscar
+     (agendado), entregar (produção), entregue em (o botão de entrega grava o dia da entrega nele; o prazo que estava vai pro
+     histórico). Serviço perdido não mostra data. Sempre por `prazoComRotulo` (`tests/data-do-servico.test.cjs`);
    - `// ===== DOMÍNIO PESSOAIS` (`PessoaisCard`), `PropostasCard`, `RotinasCard`, `ContadorAgua`;
    - `// ===== A CAIXA VOLTA COMO FILA` (`CaixaCard`, `CaixaView`, `CaixaForm*`);
    - cards do Painel: `RetornosVencidosCard`, `CapacidadeCard`, `MateriaisCard`, `GrupoRecolhivel`,
@@ -117,12 +145,15 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      fechado lista a hora e o nome do que ainda vem (`linhasDeHojeFechado`, `tests/hoje-fechado.test.cjs`);
    - `// ===== CALCULADORA RÁPIDA`, `LeadsView`, `AgendaView` + `AddAgendaModal` + `ConcluirModal` +
      `AgendaPicker` (dia e hora livres, igreja, almoço, estrada), `FinanceView` (+ `calcularSaldosPorConta`:
-     "Em caixa" soma todo financeiro pago desde `contas_saldo.data_inicial`), `MuralView`,
+     "Em caixa" soma todo financeiro pago desde `contas_saldo.data_inicial`; o "Caixa hoje" de A pagar é o mesmo número,
+     pela mesma função `caixaDasContas`, `tests/caixa-um-numero.test.cjs`). Conta cancelada é valor zerado + CANCELADO na
+     frente (nada se apaga): sai das somas e dos avisos por `contaAnulada` e fica no fim de A pagar. A linha da conta mostra
+     `tituloDaConta` (nome curto); a anotação inteira abre no toque (`tests/contas-a-pagar.test.cjs`). `MuralView`,
      `ProfissionaisView`, `// ===== CONFIRMAÇÃO DE SERVIÇO` (PDF no aparelho), `ComprasView`,
      `ListaDeCompras`, `FuturoView`, `FornecedoresView`, `CustomersView`, `FichaModal`.
 4. `<script>` final (`montar()`): se a cópia compilada desta versão está no cache (chave = hash do fonte), injeta
-   e pronto, sem Babel; senão baixa o Babel, compila com `Babel.transform(presets: react classic + typescript)` e
-   guarda. Cão de guarda de 20 s (`telaDeSocorro`), registro do service worker.
+   e pronto, sem Babel; senão usa o `nova.compilado.js` do servidor, se for deste fonte (`doServidor`); senão baixa o
+   Babel, compila com `Babel.transform(presets: react classic + typescript)` e guarda. Cão de guarda de 20 s (`telaDeSocorro`), registro do service worker.
 
 Fluxo de hoje (desde 02/11/2026): o Diego fala só com a Toqi no WhatsApp; ela escreve no Mural
 (`PRA LANÇAR:` → `LANÇADO:`) e grava cards/fichas/serviços/histórico com o login dela. A Manu (rotina de hora
@@ -145,7 +176,8 @@ das 02h20 (Claude) confere o dia.
 - A API do Supabase devolve no máximo 1000 linhas por pedido e não avisa (volta 200; só o `Content-Range` conta).
   Tabela que cresce sem parar (`clientes`, `servicos`, `financeiro`, `pessoais`, agenda fora do planejado) é lida
   com `buscarTudo` (em páginas, ordem terminando em `id`). Consulta nova numa dessas tabelas: use `buscarTudo`
-  (`tests/carga-sem-corte.test.cjs`). O `financeiro` passou de mil em 23/10/2026 e o app ficou sem julho até isto.
+  (`tests/carga-sem-corte.test.cjs`). O cliente de cada serviço (`s.clientes`) não vem mais na consulta: é ligado na
+  tela por `comClientes`, pela lista de clientes. O `financeiro` passou de mil em 23/10/2026 e o app ficou sem julho até isto.
 - Cron (pg_cron): `push-varredura` (*/5), `push-resumo` (10h30), `pessoal-some-sozinho` (*/15);
   `bahia-conferencia-pronto-v1` está desligado.
 - Edge functions no Supabase: `push-enviar` (modos `varredura`, `resumo`, `chave`, `recibo`, `acao`,
@@ -172,7 +204,9 @@ das 02h20 (Claude) confere o dia.
   `notify`, `FocoDoCard` ou `loadAll`, rode.
 - Busca de Leads e Clientes: `buscaBate` (nome e serviço ignoram acento; termo só de números, 4 ou mais, compara os
   dígitos do telefone, só em Clientes). A cidade fica fora dele de propósito: sem acento, "Luzia" acharia quase a base
-  inteira. Busca nova numa lista passa por ele (`tests/busca-acha.test.cjs`). Botão, caixa e lista da Manu na ficha
+  inteira. Busca nova numa lista passa por ele (`tests/busca-acha.test.cjs`). Lista que cresce sem parar é desenhada
+  em partes de 40 com `useEmPartes` + `<MaisDaLista>` (`tests/listas-em-partes.test.cjs`); linha de dinheiro usa `<LinhaQueAbre>`. Número na tela usa
+  `quantos(n, "conta", "contas")`, nunca "conta(s)"; nome e valor que não podem se separar passam por `semQuebra` (`tests/acertos-de-tela.test.cjs`). Botão, caixa e lista da Manu na ficha
   ficam atrás de `MANU_LIGADA` (`tests/ficha-sem-manu.test.cjs`).
 - `tests/avisos-envio-falha.test.cjs` (pede `BAHIA_BABEL_PATH`) roda a `push-enviar` inteira com banco e Google de
   mentira: um envio que estoura solta só a chave dele (se o soltar também falha, ela fica presa e os outros seguem), e

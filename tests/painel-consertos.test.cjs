@@ -202,7 +202,7 @@ test('o loadAll está ligado na regra: confere antes de aplicar, e só o canal v
   const iPacote = carga.indexOf('aplicarPacote(pacote);');
   assert.ok(iPedir > 0 && iPedir < iBusca, 'o número é pego antes de buscar');
   assert.ok(iBusca < iVale && iVale < iErro && iErro < iAplicar && iAplicar < iPacote, 'chegou: confere se vale, trata falha, marca aplicada, põe na tela');
-  assert.match(carga, /if \(guardado\) \{ if \(!ordemCargas\.current\.jaAplicou\(\)\) aplicarPacote\(guardado\.pacote\);/);
+  assert.match(carga, /if \(guardado\) \{ if \(!ordemCargas\.current\.jaAplicou\(\)\) \{ copiaNaTela\.current = guardado; travarSalvo\("sem-sinal"\); aplicarPacote\(guardado\.pacote\); \}/);
   assert.match(home, /const recarregarLogo = \(\) => \{ clearTimeout\(timer\); timer = setTimeout\(\(\) => loadAll\(\{ deFora: true \}\), 700\); \};/);
   assert.equal((home.match(/deFora: true/g) || []).length, 1, 'só o canal vivo (com a volta ao primeiro plano e a rede de volta) pede carga de fora');
 });
