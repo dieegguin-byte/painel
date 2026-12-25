@@ -191,7 +191,8 @@ das 02h20 (Claude) confere o dia.
 - Busca de Leads e Clientes: `buscaBate` (nome e serviço ignoram acento; termo só de números, 4 ou mais, compara os
   dígitos do telefone, só em Clientes). A cidade fica fora dele de propósito: sem acento, "Luzia" acharia quase a base
   inteira. Busca nova numa lista passa por ele (`tests/busca-acha.test.cjs`). Lista que cresce sem parar é desenhada
-  em partes de 40 com `useEmPartes` + `<MaisDaLista>` (`tests/listas-em-partes.test.cjs`); linha de dinheiro usa `<LinhaQueAbre>`. Botão, caixa e lista da Manu na ficha
+  em partes de 40 com `useEmPartes` + `<MaisDaLista>` (`tests/listas-em-partes.test.cjs`); linha de dinheiro usa `<LinhaQueAbre>`. Número na tela usa
+  `quantos(n, "conta", "contas")`, nunca "conta(s)"; nome e valor que não podem se separar passam por `semQuebra` (`tests/acertos-de-tela.test.cjs`). Botão, caixa e lista da Manu na ficha
   ficam atrás de `MANU_LIGADA` (`tests/ficha-sem-manu.test.cjs`).
 - `tests/avisos-envio-falha.test.cjs` (pede `BAHIA_BABEL_PATH`) roda a `push-enviar` inteira com banco e Google de
   mentira: um envio que estoura solta só a chave dele (se o soltar também falha, ela fica presa e os outros seguem), e

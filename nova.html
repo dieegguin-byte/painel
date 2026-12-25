@@ -270,7 +270,7 @@ body{margin:0;min-height:100%;background:var(--bg);color:var(--text)}body{font-f
 .fin-detalhe{padding:0 0 12px}.fin-detalhe .kicker{margin:0 0 4px}
 .fin-obs{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--text);overflow-wrap:anywhere}
 .fin-conta{margin:0;font-size:14px;color:var(--muted)}.fin-conta b{color:var(--text);font-weight:600}
-.saldo-contas>summary{list-style:none;cursor:pointer;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px}.saldo-contas>summary h3{font-size:17px}.saldo-contas:not([open])>summary .kicker::after{content:" · toque pra abrir";color:var(--dim);letter-spacing:0;text-transform:none;font-weight:500}
+.saldo-contas>summary{list-style:none;cursor:pointer;margin-bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px}.saldo-contas>summary h3{font-size:17px}.saldo-contas:not([open])>summary .kicker::after{content:"toque pra abrir";display:block;margin-top:2px;color:var(--dim);letter-spacing:0;text-transform:none;font-weight:500}
 .fin-conta .ficha-link{background:none;border:0;padding:0;color:var(--orange2);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer}.saldo-contas>summary::-webkit-details-marker{display:none}
 .saldo-contas[open]>summary{margin-bottom:10px}.saldo-contas-total{font:500 18px var(--fonte-titulo);color:var(--orange2);white-space:nowrap}
 @media(max-width:560px){.fin-topo{grid-template-columns:1fr 1fr}.fin-grande.caixa{grid-column:1/-1}.fin-grande>b{font-size:20px}}
@@ -919,7 +919,7 @@ button.dinheiro-linha.prof-linha{width:100%;display:grid;grid-template-columns:m
 .mat-item>span>strong{display:block;font-weight:600}
 .mat-item>span>em{display:block;font-style:normal;font-size:13px;color:var(--dim);margin-top:2px}
 .mat-prazo{flex:none;font-size:13px;font-weight:800;padding:4px 9px;border-radius:999px;background:var(--c-d4a64e2e);color:var(--yellow);border:1px solid var(--c-d4a64e80);white-space:nowrap}
-.mat-prazo.atrasado{background:var(--red);color:var(--c-fff);border-color:var(--red)}
+.mat-item .mat-prazo.atrasado{background:var(--red);color:var(--c-fff);border-color:var(--red)}
 .encaixes-card .card-toggle{margin-bottom:12px;gap:12px}
 .encaixes-lista{display:flex;flex-direction:column;gap:12px}
 .encaixe-regiao{display:flex;flex-direction:column;gap:7px}
@@ -1484,6 +1484,45 @@ button.responsavel-badge,a.responsavel-badge,.ficha-servico-pills .responsavel-b
 /* Agenda: "compromisso(s)" por cima da cidade */
 .agenda-dia-meta{min-width:max-content}
 @media (max-width:560px){.agenda-dia-head{column-gap:10px;padding:14px 12px}}
+/* ACERTOS DE TELA (25/12/2026), achados medindo texto por cima de texto e texto fora da caixa em todas as telas a 360 px:
+   - Agenda: a cidade e "N compromissos" disputavam a mesma linha e a etiqueta entrava em cima do número. No celular a
+     contagem desce pra linha de baixo;
+   - cards com selo: o título boiava no meio (space-between com três peças) e cada card começava num lugar; agora todos
+     começam logo depois do selo. Selo com valor em reais usa a largura do valor, sem tapar o título;
+   - contas vencidas do Painel: a seta ocupava uma coluna inteira e espremia as contas;
+   - "há 50 dias" não cabia na caixinha da hora; WhatsApp encostava na borda do botão em Leads a resolver; o "+" flutuante
+     é um link e saía sublinhado. */
+@media (max-width:560px){
+  .agenda-dia-head{grid-template-columns:52px minmax(0,1fr) 16px;row-gap:6px}
+  .agenda-dia-data{grid-row:1 / span 2}
+  .agenda-dia-badges{grid-column:2;grid-row:1}
+  .agenda-dia-meta{grid-column:2;grid-row:2;flex-direction:row;align-items:baseline;gap:5px;max-width:none;min-width:0;text-align:left}
+  .agenda-dia-meta b{font-size:14px}
+  .agenda-dia-meta span{font-size:14px}
+  .agenda-dia-seta{grid-column:3;grid-row:1 / span 2}
+  .badge-cidade,.badge-remoto{padding:6px 12px}
+  .card-head>div+button{margin-top:10px}
+}
+.com-selo>.card-toggle>div{flex:1 1 auto}
+.content-card.com-selo .card-toggle>.selo-num.selo-txt{width:auto}
+.com-selo.tom-ambar .selo-num b,.com-selo.tom-verde .selo-num b{color:var(--c-15100d);text-shadow:none}
+.contas-card>.card-toggle{position:relative;align-items:flex-start}
+.contas-card>.card-toggle>div{flex:1 1 auto}
+.contas-card>.card-toggle>div>b:first-child{display:block;padding-right:26px}
+.contas-card>.card-toggle>i{position:absolute;top:0;right:2px}
+.compromisso-quando .idade-atraso{white-space:normal;text-wrap:balance}
+.lead-botoes{grid-template-columns:1fr 1.18fr 1fr;gap:5px}
+.lead-botoes>*{padding:8px 4px}
+.lead-botoes .lead-wpp{gap:5px;padding:8px 4px}
+.lead-botoes .lead-wpp::before{width:16px;height:16px}
+.anotar-fab{text-decoration:none}
+.compra-remover{opacity:1}
+/* Rotina que ficou pra trás vira uma linha (ver RotinasCard). */
+.rotina-item.rotina-linha{flex-direction:row;align-items:center;gap:10px;padding:8px 10px 8px 12px}
+.rotina-linha .rotina-esq{flex:1 1 auto;min-height:44px;justify-content:center;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+.rotina-linha .rotina-esq em{font-style:normal;font-size:14px;color:var(--c-e88477)}
+.rotina-linha .rotina-esq em i{font-style:normal;color:var(--orange)}
+.rotina-linha .rotina-feito{flex:none;min-height:44px;padding:0 16px}
 /* Compras: motivo em código não passa por baixo do x */
 .compra-item-motivo{overflow-wrap:anywhere}
 </style>
@@ -1752,7 +1791,7 @@ function DetalheProfissional({ conta, onFechar, onVerProfissionais }) {
           <div><strong>{descricaoFinanceiraVisivel(f.descricao) || "Trabalho avulso"}</strong><span>{compactDate(f.data)} · trabalho avulso</span></div>
           <b>{money(f.valor)}</b>
         </div>)}
-        {semValor.length > 0 && <p className="ficha-note">{semValor.length} serviço(s) ainda sem valor de mão de obra anotado ({semValor.map((l) => clienteDe(l.servico)).join(", ")}). Não entram na conta.</p>}
+        {semValor.length > 0 && <p className="ficha-note">{quantos(semValor.length, "serviço", "serviços")} ainda sem valor de mão de obra anotado ({semValor.map((l) => clienteDe(l.servico)).join(", ")}). Não entram na conta.</p>}
       </section>
       <section className="prof-bloco">
         <p className="kicker">VALES QUE ELE JÁ PEGOU</p>
@@ -2650,6 +2689,8 @@ function parseMoedaBR(valor) {
   if (partes.length > 1 && partes[partes.length - 1].length === 3) return Number(partes.join(""));
   return Number(txt);
 }
+// Nome e valor que não se separam na virada da linha ("Nubank PJ -" numa linha e "R$ 991,19" na outra lia-se positivo).
+function semQuebra(texto) { return String(texto).replace(/ /g, "\u00a0").replace(/-(?=R\$)/g, "-\u2060"); }
 function compactDate(value) {
   if (!value) return "Sem data";
   const date = new Date(`${value}T12:00:00`);
@@ -2759,7 +2800,9 @@ function transcreverAudiosDaCaixa({ db, itemId, fontes, notify, onFeito }) {
       if (await itemSaiuDaFila(db, itemId)) { pulados = lista.length - i; break; }
       TRANSCRICAO.mudar({ atual: i + 1, total: lista.length, arquivo: f.nome, baixando: TRANSCRICAO.estado?.baixando ?? null });
       try {
-        const anterior = await db.from("caixa_entrada").select("conversa").contains("conversa", [{ meta: { tipo_operacional: "transcricao_audio", arquivo: f.nome } }]).limit(1);
+        // JSON.stringify: lista de objetos direto no `contains` vira "{[object Object]}" e o banco recusa, calado; o mesmo
+        // áudio era transcrito de novo a cada vez.
+        const anterior = await db.from("caixa_entrada").select("conversa").contains("conversa", JSON.stringify([{ meta: { tipo_operacional: "transcricao_audio", arquivo: f.nome } }])).limit(1);
         let texto = anterior.data?.length ? transcricaoDoArquivo(anterior.data[0].conversa, f.nome) : null;
         if (texto === null) {
           const blob = f.blob || await (await fetch(f.url)).blob();
@@ -2771,7 +2814,7 @@ function transcreverAudiosDaCaixa({ db, itemId, fontes, notify, onFeito }) {
     }
     TRANSCRICAO.mudar(null);
     if (pulados && !feitos && !falhas) { if (onFeito) onFeito(); return 0; }
-    if (notify) notify(falhas ? `Transcrevi ${feitos} áudio(s); ${falhas} não deu (o arquivo fica na Caixa pra ouvir).` : `${feitos} áudio(s) da Caixa viraram texto.`, falhas ? "error" : "ok");
+    if (notify) notify(falhas ? `Transcrevi ${quantos(feitos, "áudio", "áudios")}; ${falhas} não deu (o arquivo fica na Caixa pra ouvir).` : `${quantos(feitos, "áudio da Caixa virou texto", "áudios da Caixa viraram texto")}.`, falhas ? "error" : "ok");
     if (onFeito) onFeito();
     return feitos;
   });
@@ -2797,12 +2840,12 @@ async function transcreverAudiosAtrasados(db, notify) {
       .map((img) => ({ nome: img.fileName, url: img.url })) })).filter((x) => x.fontes.length);
     if (!pendentes.length) return;
     const total = pendentes.reduce((n, x) => n + x.fontes.length, 0);
-    notify(`🎤 Transcrevendo ${total} áudio(s) da Caixa — deixe o app aberto.`, "info");
+    notify(`🎤 Transcrevendo ${quantos(total, "áudio", "áudios")} da Caixa — deixe o app aberto.`, "info");
     let feitos = 0;
     for (const x of pendentes) feitos += await transcreverAudiosDaCaixa({ db, itemId: x.item.id, fontes: x.fontes, notify: null });
     const restantes = pendentes.filter((x) => !itensForaDaFila.has(String(x.item.id))).reduce((n, x) => n + x.fontes.length, 0);
     if (!restantes) return;
-    notify(`${feitos} de ${restantes} áudio(s) da Caixa viraram texto. Estão em Caixa › Áudios recentes.`, feitos >= restantes ? "ok" : "error");
+    notify(`${feitos} de ${quantos(restantes, "áudio", "áudios")} da Caixa viraram texto. Estão em Caixa › Áudios recentes.`, feitos >= restantes ? "ok" : "error");
   } catch (e) { console.warn("áudios atrasados", e); }
 }
 function FaixaTranscricao() {
@@ -4252,7 +4295,7 @@ async function aplicarEntregaConcluidaOperacional(db, eventoId, dados) {
   if (materialNaEntrega.pendente && !dados.overrideMaterial) {
     const oQueFalta = [
       materialNaEntrega.faltaAnotado.length ? materialNaEntrega.faltaAnotado.map((m) => m.item).join(", ") : null,
-      materialNaEntrega.faltaChegar.length ? materialNaEntrega.faltaChegar.length + " compra(s) que ainda não foram marcadas como em mãos" : null,
+      materialNaEntrega.faltaChegar.length ? materialNaEntrega.faltaChegar.length + (materialNaEntrega.faltaChegar.length === 1 ? " compra que ainda não foi marcada" : " compras que ainda não foram marcadas") + " como em mãos" : null,
     ].filter(Boolean).join(" · ");
     throw new Error("MATERIAL_PENDENTE: este serviço ainda tem material em aberto (" + oQueFalta + "). Se a peça saiu assim mesmo, confirme a entrega de novo pra registrar a exceção.");
   }
@@ -5757,7 +5800,7 @@ function Home() {
     setSelectedId(null);
     const sobrou = await apagarArquivosDaCaixa(db, item);
     await loadAll();
-    notify(sobrou ? `Item excluído. ${sobrou} arquivo(s) não saíram do armazenamento.` : "Item excluído, com os arquivos.", sobrou ? "error" : "ok");
+    notify(sobrou ? `Item excluído. ${quantos(sobrou, "arquivo não saiu", "arquivos não saíram")} do armazenamento.` : "Item excluído, com os arquivos.", sobrou ? "error" : "ok");
   }
 
   async function answer(item) {
@@ -5932,7 +5975,7 @@ function Home() {
     const audiosRecentes = recebidos.filter((f) => ehAudioDaCaixa(f.name) && (dataDoAudio(f.name) || corteAudio) >= corteAudio).map((f) => ({ nome: f.name, blob: f }));
     if (audiosRecentes.length) transcreverAudiosDaCaixa({ db, itemId: id, fontes: audiosRecentes, notify, onFeito: loadAll });
     notify(jaExistia ? "Esse compartilhamento já estava na Caixa."
-      : `Salvo na Caixa${uploaded.length ? ` com ${uploaded.length} arquivo(s)` : ""}${partes.length ? ", com o seu recado" : ""}. Fica na fila até o Claude processar.`, "ok");
+      : `Salvo na Caixa${uploaded.length ? ` com ${quantos(uploaded.length, "arquivo", "arquivos")}` : ""}${partes.length ? ", com o seu recado" : ""}. Fica na fila até o Claude processar.`, "ok");
   }, [compartilhamentoPendente, db, customers, loadAll, notify]);
   const fecharCompartilhamento = useCallback(() => {
     const p = compartilhamentoPendente;
@@ -6758,7 +6801,7 @@ function QueueItem({ item, selected, onOpen }) {
   // O selo de print fica no TOPO, do lado do status. Antes "Contém imagem" ficava numa linha cinza no rodapé
   // do card, do mesmo tamanho de "2 mensagens" — some no meio da fila. E foi assim que o print da Wesliane
   // passou batido (04/08): o item parecia texto puro. Ver REGRA Nº 1.
-  return <button className={`queue-item ${selected ? "selected" : ""} status-${status}`} onClick={onOpen}><div className="queue-top"><span className="status-pill">{statusLabel[status]}</span>{!!parsed.images.length && <span className="pill-print">📷 {parsed.images.length > 1 ? `${parsed.images.length} PRINTS` : "PRINT"}</span>}<time>{new Date(item.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</time></div><strong>{parsed.text.slice(0, 92) || "Print sem anotação"}</strong><small>{parsed.images.length ? "ler o print antes de decidir · " : ""}{item.conversa?.length ? `${item.conversa.length} mensagem(ns)` : "Sem conversa"}</small></button>;
+  return <button className={`queue-item ${selected ? "selected" : ""} status-${status}`} onClick={onOpen}><div className="queue-top"><span className="status-pill">{statusLabel[status]}</span>{!!parsed.images.length && <span className="pill-print">📷 {parsed.images.length > 1 ? `${parsed.images.length} PRINTS` : "PRINT"}</span>}<time>{new Date(item.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</time></div><strong>{parsed.text.slice(0, 92) || "Print sem anotação"}</strong><small>{parsed.images.length ? "ler o print antes de decidir · " : ""}{item.conversa?.length ? `${quantos(item.conversa.length, "mensagem", "mensagens")}` : "Sem conversa"}</small></button>;
 }
 
 function TriagePanel(props) {
@@ -6881,7 +6924,7 @@ function intercalarRotinas(compromissos, rotinasDia, desenharRotinas, desenharCo
   return saida;
 }
 function textoRotina(st) {
-  if (st.estado === "vencida") return st.dias === 0 ? "Nunca feita" : `Atrasada ${Math.abs(st.dias)} dia(s)`;
+  if (st.estado === "vencida") return st.dias === 0 ? "Nunca feita" : `Atrasada ${quantos(Math.abs(st.dias), "dia", "dias")}`;
   if (st.estado === "hoje") return st.passouHora ? "Passou da hora" : "Fazer hoje";
   return st.dias === 1 ? "Amanhã" : `Em ${st.dias} dias`;
 }
@@ -7605,7 +7648,7 @@ function useRecadosAgenda({ db, demo, session, notify, onChanged, setAppointment
     const { data, error } = await db.from("agenda_recados").select("*, agenda(titulo,data,hora,status,pessoal_id)").or(`processado_em.is.null,processado_em.gte.${desde}`).order("criado_em", { ascending: true });
     if (!error) setRecados(data || []);
     if (!MANU_LIGADA) return;
-    const mr = await db.from("caixa_entrada").select("id,processado,processado_em,criado_em,conversa").contains("conversa", [{ meta: { origem: "manu_resolve" } }]).or(`processado.eq.false,processado_em.gte.${desde}`).order("criado_em", { ascending: true });
+    const mr = await db.from("caixa_entrada").select("id,processado,processado_em,criado_em,conversa").contains("conversa", JSON.stringify([{ meta: { origem: "manu_resolve" } }])).or(`processado.eq.false,processado_em.gte.${desde}`).order("criado_em", { ascending: true });
     if (!mr.error) setComManu(mr.data || []);
   }, [db, demo, session, recarga]);
   // MANU RESOLVE (Diego, 17/10/2026: "um botão Manu resolve... sempre me falando que vai fazer, eu confirmo, cancelo,
@@ -8451,11 +8494,11 @@ function CompromissoCard({ a, svc, cliente, today, materiais, fornecedores, prof
       </span>
       <span className="compromisso-idc">
         <strong>{comNumeroInteiro(a.titulo || "Compromisso pessoal")}</strong>
-        <span>{a.cidade || "pessoal"}</span>
+        <span>{a.cidade ? "pessoal\u00a0· " + a.cidade : "pessoal"}</span>
       </span>
       <span className="compromisso-seta">{aberto ? "▾" : "▸"}</span>
     </button>
-    <p className="compromisso-material">⛔ Pessoal{a.hora ? "" : " · sem hora marcada, por isso não segura horário na agenda"}.</p>
+    {!a.hora && <p className="compromisso-material">⛔ Sem hora marcada, por isso não segura horário na agenda.</p>}
     {aberto && <div className="compromisso-corpo">{a.pessoal
       ? <PessoalDetalhe p={a.pessoal} a={a} today={today} />
       : a.detalhe_visivel && <p className="compromisso-material">{a.detalhe_visivel}</p>}
@@ -8915,7 +8958,7 @@ function ComposerCaixa({ composer, setComposer, files, setFiles, addInbox, busy,
     <DicaEnter />
     {files.length > 0 && <div className="composer-files">{files.map((f, i) => <span key={i} className="composer-file-chip">{f.name}<button type="button" onClick={() => setFiles((fs) => fs.filter((_, idx) => idx !== i))}>✕</button></span>)}</div>}
     <div className="composer-actions">
-      <label className="file-button">{files.length ? `${files.length} print(s)` : "Adicionar print(s)"}<input type="file" accept="image/*" multiple onChange={(event) => setFiles((fs) => [...fs, ...Array.from(event.target.files || [])])} /></label>
+      <label className="file-button">{files.length ? quantos(files.length, "print", "prints") : "Adicionar prints"}<input type="file" accept="image/*" multiple onChange={(event) => setFiles((fs) => [...fs, ...Array.from(event.target.files || [])])} /></label>
       <button className="primary" onClick={addInbox} disabled={busy || (!composer.trim() && !files.length)}>Salvar na fila</button>
     </div>
   </div>;
@@ -9002,6 +9045,11 @@ function RotinasCard({ rotinas, hoje, db, demo, notify, onChanged, soLista = fal
   // RISCADA ANTES DE SUMIR (11/10/2026): a linha fica ~0,65 s riscando e escorregando pra fora, e só então
   // some da lista. Quem liga "reduzir movimento" vê sumir na hora, como antes.
   const [riscandoId, setRiscandoId] = useState(null);
+  // ROTINA QUE FICOU PRA TRÁS (25/12/2026). Com dias sem marcar nada, cada rotina fixada ocupava um terço da tela no alto
+  // do Painel e "Precisa resolver" só aparecia rolando. Passou de 3 dias de atraso, ela vira uma linha: nome, atraso e
+  // Feito. O toque no nome abre a de sempre, com a anotação, Não fiz, Adiar e Fiz ontem. Em dia, continua inteira.
+  const [inteiras, setInteiras] = useState({});
+  const emLinha = ({ r, st }) => st.estado === "vencida" && st.dias < -3 && !inteiras[r.id];
   const comOverride = rotinas.map((r) => mudadasAgora[r.id] ? { ...r, ...mudadasAgora[r.id] } : r);
   // No topo (`comAdiar`), a adiada sai na hora, sem esperar o recarregamento.
   const pendentes = comOverride.filter((r) => !comAdiar || !rotinaAdiada(r)).map((r) => ({ r, st: statusRotina(r, hoje, agora) })).filter((x) => x.st.estado !== "futura")
@@ -9035,16 +9083,20 @@ function RotinasCard({ rotinas, hoje, db, demo, notify, onChanged, soLista = fal
   // quero que abra só depois de eu clicar"). Como quase sempre há alguma atrasada — lavar o carro, backup —,
   // o automatismo que existia pra chamar atenção era o estado normal, e o que é sempre urgente não é urgente.
   // O título já diz quantas estão atrasadas: isso basta pra decidir se vale abrir agora.
-  const linha = ({ r, st }) => <article className={`rotina-item ${rotinaAtrasada(st) ? "cor-alta" : "cor-media"}${riscandoId === r.id ? " riscando" : ""}`} key={r.id}>
+  const botaoFeito = (r) => <button className="primary rotina-feito" disabled={busyId === r.id} onClick={() => marcarFeita(r, hoje)}>{riscandoId === r.id ? <svg className="notice-check" viewBox="0 0 24 24" aria-label="Feita"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : busyId === r.id ? "..." : "✓ Feito"}</button>;
+  const linha = ({ r, st }) => emLinha({ r, st }) ? <article className={`rotina-item rotina-linha cor-alta${riscandoId === r.id ? " riscando" : ""}`} key={r.id}>
+    <button type="button" className="rotina-esq" aria-expanded={false} onClick={() => { vibrar(6); setInteiras((atual) => ({ ...atual, [r.id]: true })); }}><strong>{r.titulo}</strong><em>{textoRotina(st)} <i aria-hidden="true">▾</i></em></button>
+    {botaoFeito(r)}
+  </article> : <article className={`rotina-item ${rotinaAtrasada(st) ? "cor-alta" : "cor-media"}${riscandoId === r.id ? " riscando" : ""}`} key={r.id}>
     <div className="rotina-esq">
       <strong>{r.titulo}</strong>
-      <span>a cada {r.intervalo_dias} dia(s){r.hora ? ` · ${horaFalada(r.hora)}` : ""}</span>
+      <span>{Number(r.intervalo_dias) === 1 ? "todo dia" : `a cada ${r.intervalo_dias} dias`}{r.hora ? ` · ${horaFalada(r.hora)}` : ""}</span>
       {r.observacao ? <button type="button" className={`rotina-obs${abertas[r.id] ? " aberta" : ""}`} aria-expanded={!!abertas[r.id]} onClick={() => setAbertas((atual) => ({ ...atual, [r.id]: !atual[r.id] }))}>{r.observacao}</button> : null}
     </div>
     <div className="rotina-dir">
       <em className={rotinaAtrasada(st) ? "atrasada" : ""}>{rotinaAdiada(r) ? `Adiada até ${new Date(r.adiada_ate).toTimeString().slice(0, 5)}` : textoRotina(st)}</em>
       <div className="agenda-acoes">
-        <button className="primary rotina-feito" disabled={busyId === r.id} onClick={() => marcarFeita(r, hoje)}>{riscandoId === r.id ? <svg className="notice-check" viewBox="0 0 24 24" aria-label="Feita"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : busyId === r.id ? "..." : "✓ Feito"}</button>
+        {botaoFeito(r)}
         <button className="ghost" disabled={busyId === r.id} onClick={() => naoFiz(r)}>✕ Não fiz</button>
         {comAdiar && <button className="ghost" disabled={busyId === r.id} onClick={() => adiar(r)}>⏰ Adiar 1h</button>}
         <button className="ghost" disabled={busyId === r.id} onClick={() => marcarFeita(r, ontem)}>Fiz ontem</button>
@@ -9068,7 +9120,7 @@ function RotinasCard({ rotinas, hoje, db, demo, notify, onChanged, soLista = fal
   }
   return <CardRecolhivel
     cabecalho={<><p className="kicker">ROTINAS RECORRENTES</p><h3>{quantos(pendentes.length, "rotina", "rotinas")} pra hoje</h3></>}
-    resumo={<p className="ficha-note">{atrasadas.length ? `${atrasadas.length} atrasada(s)` : "Nenhuma atrasada"}{doDia.length ? ` · ${doDia.length} pra hoje` : ""}</p>}>
+    resumo={<p className="ficha-note">{atrasadas.length ? `${quantos(atrasadas.length, "atrasada", "atrasadas")}` : "Nenhuma atrasada"}{doDia.length ? ` · ${doDia.length} pra hoje` : ""}</p>}>
     {!!atrasadas.length && <><p className="kicker">🔴 ATRASADAS</p><div className="rotina-lista">{atrasadas.map(linha)}</div></>}
     {!!doDia.length && <><p className="kicker" style={{ marginTop: atrasadas.length ? 14 : 0 }}>🟡 PRA HOJE</p><div className="rotina-lista">{doDia.map(linha)}</div></>}
   </CardRecolhivel>;
@@ -9080,6 +9132,8 @@ function RotinasCard({ rotinas, hoje, db, demo, notify, onChanged, soLista = fal
 // sempre do último Bebi, a qualquer hora, de dia ou de madrugada ("tem dia que eu tô rodado até 2, 3 horas da manhã"):
 // bebeu atrasado, as próximas 3h começam dali. Depois do Bebi a linha some e volta com 2h30, amarela; vermelha de 3h.
 const AGUA_APARECE_MIN = 150, AGUA_VERMELHO_MIN = 180;
+// Um dia inteiro sem toque não é "sem beber há 550h": é copo que não foi anotado. O contador diz isso e a data (25/12/2026).
+const AGUA_SEM_ANOTAR_MIN = 24 * 60;
 function tempoSemAgua(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`; }
 function ContadorAgua({ db, demo, notify }) {
   const [ultima, setUltima] = useState(() => demo ? Date.now() - 155 * 60000 : null);
@@ -9117,11 +9171,13 @@ function ContadorAgua({ db, demo, notify }) {
   if (!carregou) return null;
   const min = ultima ? Math.max(0, Math.floor((Date.now() - ultima) / 60000)) : null;
   if (min !== null && min < AGUA_APARECE_MIN) return null;
-  const cor = min === null || min >= AGUA_VERMELHO_MIN ? "vermelho" : "amarelo";
+  const semAnotar = min !== null && min >= AGUA_SEM_ANOTAR_MIN;
+  const cor = !semAnotar && (min === null || min >= AGUA_VERMELHO_MIN) ? "vermelho" : "amarelo";
+  const diaDoUltimo = semAnotar ? new Date(ultima).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
   return <section className={`contador-agua${cor ? " " + cor : ""}`}>
     <div className="agua-txt">
-      <b>💧 {min === null ? "Sem registro de água ainda" : `Sem beber água há ${tempoSemAgua(min)}`}</b>
-      <small>{min === null ? "Toque em Bebi quando beber" : `Último copo às ${new Date(ultima).toTimeString().slice(0, 5)} · meta: a cada 3h`}</small>
+      <b>💧 {min === null ? "Sem registro de água ainda" : semAnotar ? `Nenhum copo anotado desde ${diaDoUltimo}` : `Sem beber água há ${tempoSemAgua(min)}`}</b>
+      <small>{min === null ? "Toque em Bebi quando beber" : semAnotar ? "Toque em Bebi no próximo copo\u00a0· meta: a cada 3h" : `Último copo às ${new Date(ultima).toTimeString().slice(0, 5)}\u00a0· meta: a cada 3h`}</small>
     </div>
     <button type="button" disabled={gravando} onClick={bebi}>{gravando ? "…" : "Bebi"}</button>
   </section>;
@@ -9178,6 +9234,7 @@ function PropostasCard({ propostas, customers = [], services = [], db, demo, not
   const [recadoAberto, setRecadoAberto] = useState(false);
   const [recado, setRecado] = useState("");
   const [busy, setBusy] = useState(false);
+  const [chegouPorLink] = useState(() => IR_INICIAL === "propostas");
   // id → {de, para}: o que este aparelho acabou de gravar (a lista não espera o reload). Só vale enquanto o banco
   // ainda mostra o status de antes — quando a lista nova chega com outro status, quem manda é o banco.
   const [feitas, setFeitas] = useState({});
@@ -9273,7 +9330,7 @@ function PropostasCard({ propostas, customers = [], services = [], db, demo, not
         try { await db.from("historico").insert({ o_que: `Mandou a proposta: ${nome}`, por: "diego", detalhe: "Pelo WhatsApp dele; marcou Já mandei no app." }); } catch (e) { /* segue */ }
       }
       marcar(p, "enviada", extra);
-      notify("Marcada como enviada. A Manu salva o valor e conta as 24h do follow-up.", "ok");
+      notify(MANU_LIGADA ? "Marcada como enviada. A Manu salva o valor e conta as 24h do follow-up." : "Marcada como enviada.", "ok");
       fechar();
       if (onChanged && !demo) onChanged();
     } catch (e) { notify("Não salvou: " + (e.message || e), "error"); } finally { setBusy(false); }
@@ -9316,17 +9373,20 @@ function PropostasCard({ propostas, customers = [], services = [], db, demo, not
     <div className="proposta-txt">
       <strong>{p.cliente_nome}{p.versao > 1 ? <i className="proposta-versao">v{p.versao}</i> : null}{seloProposta(p) && <i className={`proposta-selo ${seloProposta(p).tom}`}>{seloProposta(p).texto}</i>}</strong>
       <span>{p.titulo || "proposta"}{valor(p) ? " · " + valor(p) : ""}</span>
-      {!decidida ? <em>toque pra aprovar ou marcar que já mandou ›</em>
+      {!decidida ? <em>{MANU_LIGADA ? "toque pra aprovar ou marcar que já mandou ›" : "toque pra copiar o texto ou marcar que já mandou ›"}</em>
         : propostaMandadaPeloDiego(p) ? <em>você mandou no seu WhatsApp{p.enviado_em ? " " + horaCurta(p.enviado_em) : ""}</em>
         : propostaJaFoi(p) ? <em>já foi pra Zapia{p.enviado_em ? " " + horaCurta(p.enviado_em) : ""} · não dá mais pra desfazer</em>
         : <em>{PROPOSTA_STATUS[p.status] || p.status}</em>}
     </div>
     {decidida && (propostaDesfazivel(p) || mandadaDesfazivel(p)) && <button type="button" className="ghost proposta-desfazer" disabled={busy} onClick={(e) => { e.stopPropagation(); (mandadaDesfazivel(p) ? desfazerMandei : desfazer)(p); }}>{busy ? "…" : "↶ Desfazer"}</button>}
   </article>;
+  // Sem proposta nenhuma há 7 dias o card só dizia "nenhuma esperando você", no meio do Painel, todo dia. Some, e volta
+  // sozinho quando entrar uma. Pelo link ?ir=propostas ele abre assim mesmo.
+  if (!lista.length && !chegouPorLink) return null;
   return <>
     <CardRecolhivel id="card-propostas" className="content-card propostas-card" selo={esperando.length || null} tom="laranja" icone="📄"
       cabecalho={<h3>Propostas de orçamento</h3>}
-      resumo={<p className="ficha-note" style={{ margin: 0 }}>{[esperando.length ? `${esperando.length} esperando você` : "nenhuma esperando você", decididas.length ? `${decididas.length} a caminho` : "", enviadas.length ? `${enviadas.length} enviada(s)` : "", descartadas.length ? `${descartadas.length} descartada(s)` : ""].filter(Boolean).join(" · ")}</p>}>
+      resumo={<p className="ficha-note" style={{ margin: 0 }}>{[esperando.length ? `${esperando.length} esperando você` : "nenhuma esperando você", decididas.length ? `${decididas.length} a caminho` : "", enviadas.length ? `${quantos(enviadas.length, "enviada", "enviadas")}` : "", descartadas.length ? `${quantos(descartadas.length, "descartada", "descartadas")}` : ""].filter(Boolean).join(" · ")}</p>}>
       <BotaoClaude href={linkOrcamento} rotulo="✳ Falar com o orçamento" className="compacto botao-orcamento" />
       {!!esperando.length && <><p className="kicker">ESPERANDO VOCÊ</p><div className="pessoais-lista">{esperando.map((p) => item(p, false))}</div></>}
       {!!decididas.length && <><p className="kicker" style={{ marginTop: 12 }}>A CAMINHO</p><div className="pessoais-lista">{decididas.map((p) => item(p, true))}</div></>}
@@ -9344,7 +9404,7 @@ function PropostasCard({ propostas, customers = [], services = [], db, demo, not
         {aberta.detalhamento && <details className="proposta-detalhe" open><summary>Como chegou nesse valor</summary><pre>{aberta.detalhamento}</pre></details>}
         {aberta.recado && <p className="compromisso-material">✍️ Seu recado anterior: {aberta.recado}</p>}
         {aberta.status !== "aguardando" && <div className="proposta-feita">
-          {propostaMandadaPeloDiego(aberta) ? <>✓ Você mandou no seu WhatsApp{aberta.enviado_em ? " em " + horaCurta(aberta.enviado_em) : ""}. A Manu salva o valor e conta as 24h do follow-up.
+          {propostaMandadaPeloDiego(aberta) ? <>✓ Você mandou no seu WhatsApp{aberta.enviado_em ? " em " + horaCurta(aberta.enviado_em) : ""}.{MANU_LIGADA ? " A Manu salva o valor e conta as 24h do follow-up." : ""}
               {mandadaDesfazivel(aberta) && <div className="ficha-actions"><button type="button" className="ghost" disabled={busy} onClick={() => desfazerMandei(aberta)}>{busy ? "…" : "↶ Desfazer"}</button></div>}</>
             : propostaJaFoi(aberta) ? <>✓ Já foi pra Zapia{aberta.enviado_em ? " em " + horaCurta(aberta.enviado_em) : ""}. Não dá mais pra desfazer por aqui.</>
             : aberta.status === "aprovada" ? <>✅ Você aprovou{aberta.decidido_em ? " em " + horaCurta(aberta.decidido_em) : ""}. A Manu ainda não passou pra Zapia, então dá pra desfazer.
@@ -9352,9 +9412,11 @@ function PropostasCard({ propostas, customers = [], services = [], db, demo, not
             : <>{PROPOSTA_STATUS[aberta.status] || aberta.status}</>}
         </div>}
         {aberta.status === "aguardando" && !confirmando && !recadoAberto && <div className="ficha-actions proposta-acoes">
-          <button type="button" className="primary" disabled={busy} onClick={() => setConfirmando(true)}>✅ Aprovar e mandar</button>
-          <button type="button" className="secondary proposta-ja-mandei" disabled={busy} onClick={() => jaMandei(aberta)}>{busy ? "…" : "📲 Já mandei"}</button>
-          <button type="button" className="ghost" disabled={busy} onClick={() => setRecadoAberto(true)}>✍️ Recado pra mudar</button>
+          {/* Quem levava a proposta aprovada pro cliente e refazia pelo recado era a Manu. Com ela desligada (MANU_LIGADA) os
+              dois botões prometiam um envio que ninguém ia fazer: ficam guardados atrás da chave. */}
+          {MANU_LIGADA && <button type="button" className="primary" disabled={busy} onClick={() => setConfirmando(true)}>✅ Aprovar e mandar</button>}
+          <button type="button" className={`${MANU_LIGADA ? "secondary" : "primary"} proposta-ja-mandei`} disabled={busy} onClick={() => jaMandei(aberta)}>{busy ? "…" : "📲 Já mandei"}</button>
+          {MANU_LIGADA && <button type="button" className="ghost" disabled={busy} onClick={() => setRecadoAberto(true)}>✍️ Recado pra mudar</button>}
           <button type="button" className="ghost" disabled={busy} onClick={() => descartar(aberta)}>🗑 Descartar</button>
         </div>}
         {confirmando && <div className="proposta-confirma">
@@ -9446,7 +9508,7 @@ function PessoaisCard({ pessoais, bloqueios = [], hoje, db, demo, notify, onChan
       <div className="pessoal-txt">
         <strong>{p.titulo}</strong>
         {/* Horário só aparece quando existe. Compromisso sem hora marcada não ganha hora inventada. */}
-        <span>{atrasado ? <i className="pessoal-tag vermelha">atrasado há {diasAtraso(p)} dia(s)</i> : null}{p.hora ? String(p.hora).slice(0, 5) : "sem horário"}{p.cidade ? " · " + p.cidade : ""}{p.status !== "PENDENTE" ? " · " + String(p.status).toLowerCase() : ""}</span>
+        <span>{atrasado ? <i className="pessoal-tag vermelha">atrasado há {quantos(diasAtraso(p), "dia", "dias")}</i> : null}{p.hora ? String(p.hora).slice(0, 5) : "sem horário"}{p.cidade ? " · " + p.cidade : ""}{p.status !== "PENDENTE" ? " · " + String(p.status).toLowerCase() : ""}</span>
         {/* DESCRIÇÃO RECOLHIDA (Diego, 15/11/2026: "pessoais a descrição não está recolhível, já está aberta e não
             recolhe"). As descrições reais passam de 500 letras e a lista virava um paredão. Longa nasce em 2 linhas;
             o toque abre inteira (aí só o "recolher" é botão, pra o texto poder ser selecionado). Curta, ou que já cabe nas 2
@@ -9476,7 +9538,7 @@ function PessoaisCard({ pessoais, bloqueios = [], hoje, db, demo, notify, onChan
   return <CardRecolhivel
     className="content-card pessoais-card" selo={ativos.length} tom={atrasados.length ? "vermelho" : "azul"} icone="🏠"
     cabecalho={<><p className="kicker">PESSOAIS</p>
-      <h3>{ativos.length} pendente(s){atrasados.length ? ` · ${atrasados.length} atrasado(s)` : ""}</h3>
+      <h3>{quantos(ativos.length, "pendente", "pendentes")}{atrasados.length ? ` · ${quantos(atrasados.length, "atrasado", "atrasados")}` : ""}</h3>
       {maisAtrasado
         ? <span className="ficha-note pessoal-alerta" style={{ margin: 0 }}>⚠ Atrasado: {maisAtrasado.titulo} · era {compactDate(maisAtrasado.data_alvo)}{atrasados.length > 1 ? ` (e mais ${atrasados.length - 1})` : ""}</span>
         : proximo && <span className="ficha-note" style={{ margin: 0 }}>Próximo: {proximo.titulo}{proximo.data_alvo ? " · " + compactDate(proximo.data_alvo) : ""}</span>}</>}
@@ -9597,7 +9659,7 @@ function ServicosSemProximoPassoCard({ services, appointments, agendaHistorico, 
   if (!parados.length) return null;
   return <CardRecolhivel selo={parados.length} tom="ambar" icone="⚠"
     cabecalho={<><p className="kicker">PRECISA AVANÇAR</p>
-      <h3>{parados.length} serviço(s) fechado(s) sem encaminhamento ativo</h3>
+      <h3>{quantos(parados.length, "serviço fechado", "serviços fechados")} sem encaminhamento ativo</h3>
       {/* O título mudou de "sem próximo passo" pra "precisa avançar" porque quase nenhum destes está sem
           próxima ação escrita — o que falta é o que representa a continuidade. Ver classificarFluxoServico. */}
       <span className="ficha-note" style={{ margin: 0 }}>Cada um mostra o que está faltando. O app não marca compromisso sozinho.</span></>}>
@@ -9639,7 +9701,7 @@ function CaixaCard({ inbox, today, onAbrir }) {
   const hojeEntraram = ordenados.filter((i) => String(i.criado_em || "").slice(0, 10) === today).length;
   return <CardRecolhivel
     cabecalho={<><p className="kicker">CAIXA</p>
-      <h3>{pendentes.length} entrada(s) esperando processamento</h3>
+      <h3>{quantos(pendentes.length, "entrada", "entradas")} esperando processamento</h3>
       <span className="ficha-note" style={{ margin: 0 }}>{hojeEntraram ? `${hojeEntraram} chegou(aram) hoje` : "nenhuma chegou hoje"}{aguardando ? ` · ${aguardando} esperando resposta sua` : ""}</span></>}>
     <div className="funil-lista">{ordenados.slice(0, 10).map((item) => {
       const p = parseInbox(item.texto || "");
@@ -9647,7 +9709,7 @@ function CaixaCard({ inbox, today, onAbrir }) {
       return <article className="funil-item" key={item.id}>
         <div className="funil-esq">
           <strong>{p.text ? p.text.slice(0, 90) + (p.text.length > 90 ? "…" : "") : "(sem texto — só arquivo)"}</strong>
-          {!!p.images.length && <span>📎 {p.images.length} arquivo(s): {p.images.map((i) => i.fileName).join(", ").slice(0, 60)}</span>}
+          {!!p.images.length && <span>📎 {quantos(p.images.length, "arquivo", "arquivos")}: {p.images.map((i) => i.fileName).join(", ").slice(0, 60)}</span>}
           {quando && <em>{quando.toLocaleString("pt-BR")}</em>}
         </div>
         <div className="funil-dir"><span className="status-pill">{(CAIXA_TIPOS[tipoDoItemDaCaixa(item)] || CAIXA_TIPOS.anotacao).rotulo}</span></div>
@@ -9914,7 +9976,7 @@ function CaixaView({ inbox, abrirId, customers, services, agenda, agendaBruta, d
     recadoOrcamento.meta?.cliente_nome ? "Cliente: " + recadoOrcamento.meta.cliente_nome : "",
     String(recadoOrcamento.texto || "").replace(/\n/g, " · "),
     p.text ? "Começo: " + p.text.slice(0, 200).replace(/\s+/g, " ") : "",
-    p.images.length ? `${p.images.length} arquivo(s)` : "",
+    p.images.length ? quantos(p.images.length, "arquivo", "arquivos") : "",
     "código caixa " + String(item.id).slice(0, 8),
   ].filter(Boolean).join("\n") : "";
   const meta = tipo === "remarcacao" ? ultimaMetaRemarcacao(item) : null;
@@ -9936,14 +9998,14 @@ function CaixaView({ inbox, abrirId, customers, services, agenda, agendaBruta, d
     : [botao("lead", "👤 Virar cliente/lead", tipo === "lead"), botao("compromisso", "📅 Virar compromisso"), botao("resolvido", "✓ Resolvido"), botao("descartado", "✕ Descartar")];
 
   return <section className="content-card full">
-    <div className="card-head"><div><p className="kicker">CAIXA DE ENTRADA · UM POR VEZ</p><h3>{fila.length} pendente(s)</h3></div></div>
+    <div className="card-head"><div><p className="kicker">CAIXA DE ENTRADA · UM POR VEZ</p><h3>{quantos(fila.length, "pendente", "pendentes")}</h3></div></div>
     <div className="caixa-fila-topo">
       <button className="ghost" onClick={() => ir(-1)} disabled={indice === 0 || !!acao}>‹ Anterior</button>
       <span>{indice + 1} de {fila.length}</span>
       <button className="ghost" onClick={() => ir(1)} disabled={indice >= fila.length - 1 || !!acao}>Próximo ›</button>
     </div>
     <article className="caixa-item">
-      <div className="caixa-item-topo"><span className="status-pill">{info.icone} {info.rotulo}</span><time>{criado ? `${criado.toLocaleDateString("pt-BR")} · ${dias === 0 ? "hoje" : `há ${dias} dia(s)`}` : "sem data"}</time></div>
+      <div className="caixa-item-topo"><span className="status-pill">{info.icone} {info.rotulo}</span><time>{criado ? `${criado.toLocaleDateString("pt-BR")} · ${dias === 0 ? "hoje" : `há ${quantos(dias, "dia", "dias")}`}` : "sem data"}</time></div>
       {textoCurto ? <p className="caixa-texto">{p.text || "(sem texto — só arquivo)"}</p>
         : <details className="caixa-bloco"><summary><span className="caixa-resumo">📝 {p.text.slice(0, 160)}</span></summary><p className="caixa-texto">{p.text}</p></details>}
       {!!prints.length && <details className="caixa-bloco"><summary>🖼 {prints.length} {prints.length === 1 ? "imagem" : "imagens"}</summary><div className="caixa-prints">{prints.map((img) => <a key={img.url} href={img.url} target="_blank" rel="noreferrer"><img src={img.url} alt={img.fileName} /></a>)}</div></details>}
@@ -9986,8 +10048,8 @@ function AudiosDaCaixa({ item, imagens, db, demo, notify, onChanged, fechado = f
     finally { setRodando(false); }
   };
   return <details className="caixa-audios" open={!fechado && audios.length <= 6}>
-    <summary>🎤 {audios.length} áudio(s){semTexto.length ? ` · ${semTexto.length} sem texto` : " · todos com texto"}</summary>
-    {semTexto.length > 0 && <button type="button" className="secondary" disabled={rodando} onClick={transcrever}>{rodando ? "Transcrevendo…" : `🎤 Transcrever ${semTexto.length} áudio(s)`}</button>}
+    <summary>🎤 {quantos(audios.length, "áudio", "áudios")}{semTexto.length ? ` · ${semTexto.length} sem texto` : " · todos com texto"}</summary>
+    {semTexto.length > 0 && <button type="button" className="secondary" disabled={rodando} onClick={transcrever}>{rodando ? "Transcrevendo…" : `🎤 Transcrever ${quantos(semTexto.length, "áudio", "áudios")}`}</button>}
     {audios.map((img) => { const t = transcricaoDoArquivo(item.conversa, img.fileName); return <div key={img.url} className="caixa-audio">
       <small>{img.fileName}</small>
       <audio controls preload="none" src={img.url} />
@@ -10299,7 +10361,7 @@ function RetornosVencidosCard({ services, today, onVerLeads, onOpenFicha, notify
   const visiveis = vencidos.slice(0, 8);
   return <CardRecolhivel selo={vencidos.length} tom="verde" icone="↩"
     cabecalho={<><p className="kicker">ESPERANDO RETORNO</p>
-      <h3>{vencidos.length} cliente(s) com a data de retorno vencida</h3>
+      <h3>{quantos(vencidos.length, "cliente", "clientes")} com a data de retorno vencida</h3>
       <span className="ficha-note" style={{ margin: 0 }}>{antigos ? `${antigos} há mais de 15 dias` : "nenhum há mais de 15 dias"}{semAcao ? ` · ${semAcao} sem próxima ação escrita` : ""}</span></>}>
     <div className="funil-lista">{visiveis.map((s) => {
       const tel = telefoneWhatsapp(s.clientes?.telefone);
@@ -10312,7 +10374,7 @@ function RetornosVencidosCard({ services, today, onVerLeads, onOpenFicha, notify
         <div className="funil-dir">
           <span className="status-pill">{statusLabel[s.status] || s.status}</span>
           <b>{s.valor_orcamento ? money(s.valor_orcamento) : "—"}</b>
-          <time className="atrasado">parado há {dias(s)} dia(s)</time>
+          <time className="atrasado">parado há {quantos(dias(s), "dia", "dias")}</time>
           {/* O 💬 ChatGPT NUNCA existiu neste card — o recado de 01/09 fala em "alguns clientes sem o
               botão", mas medindo é mais simples que isso: não tinha em nenhum. Ele é o atalho que leva o
               atendimento pro Classic sem o Diego digitar id nenhum, e é justamente aqui, na lista de quem
@@ -10454,8 +10516,8 @@ function CapacidadeCard({ services, finances, fornecedores, appointments, agenda
   // Fechado, o card também tem que dizer que há fantasma — foi fechado que o Diego "nem viu direito".
   const paradosTotal = nomes.reduce((n, [, lista]) => n + lista.filter(parado).length, 0);
   return <CardRecolhivel selo={ativosTotal} tom="laranja" icone="🔨"
-    cabecalho={<><p className="kicker">CAPACIDADE</p><h3>{ativosTotal} serviço(s) com profissional</h3>
-      <span className="ficha-note" style={{ margin: 0 }}>{nomes.map(([nome, lista]) => `${nome === SEM_PROFISSIONAL ? "⚠ sem dono" : nome} ${lista.length}`).join(" · ")}{paradosTotal ? ` · ⚠ ${paradosTotal} parado(s), talvez já entregue(s)` : ""}</span></>}>
+    cabecalho={<><p className="kicker">CAPACIDADE</p><h3>{quantos(ativosTotal, "serviço", "serviços")} com profissional</h3>
+      <span className="ficha-note" style={{ margin: 0 }}>{nomes.map(([nome, lista]) => `${nome === SEM_PROFISSIONAL ? "⚠ sem dono" : nome} ${lista.length}`).join(" · ")}{paradosTotal ? ` · ⚠ ${quantos(paradosTotal, "parado, talvez já entregue", "parados, talvez já entregues")}` : ""}</span></>}>
     <div className="capacidade-profissionais">{nomes.map(([nome, lista]) => { const isAberto = aberto === nome; return <div className={`capacidade-item${isAberto ? " active" : ""}`} key={nome}>
       <button type="button" className="capacidade-item-head" onClick={() => setAberto(isAberto ? null : nome)}>
         <span>{nome === SEM_PROFISSIONAL ? "⚠ " + nome : nome}</span><b>{lista.length} ativo{lista.length > 1 ? "s" : ""}</b><i>{isAberto ? "▲" : "▼"}</i>
@@ -10594,7 +10656,7 @@ function MateriaisCard({ services, today, estoque, onVerCompras }) {
   const emTransito = pendentes.filter((p) => p.pedido).length;
   const palpites = pendentes.filter((p) => p.palpite).length;
   return <CardRecolhivel selo={pendentes.length} tom="laranja" icone="🛒"
-    cabecalho={<><p className="kicker">COMPRAS</p><h3>{pendentes.length} material(is) pra comprar</h3>
+    cabecalho={<><p className="kicker">COMPRAS</p><h3>{quantos(pendentes.length, "material", "materiais")} pra comprar</h3>
       {atrasados > 0 && <span className="ficha-note" style={{ margin: 0 }}>{atrasados} em serviço com prazo vencido</span>}</>}
     resumo={<div className="mat-resumo">{ordenadas.map(([loja, itens]) => <span className="mat-chip" key={loja}>{loja} · {itens.length}</span>)}</div>}>
     <div className="mat-lojas">
@@ -10678,7 +10740,7 @@ function GrupoRecolhivel({ titulo, legenda = null, resumo = null, contagem = nul
   const [porCima, setPorCima] = useState(() => { if (!id || IR_GRUPO[IR_INICIAL] !== id) return false; consumirIrInicial(); return true; }); // arrastou pra direita (ou link direto): o grupo inteiro abre por cima (ListaLateral)
   const arraste = usarArrastePraDireita(() => setPorCima(true));
   return <section id={id} className={`content-card grupo-card ${className}${aberto ? " aberto" : " fechado"}${semContador ? " sem-contador" : ""}`} {...arraste}>
-    {porCima && ReactDOM.createPortal(<ListaLateral kicker={legenda || "ARRASTOU PARA A DIREITA"} titulo={titulo} onFechar={() => setPorCima(false)}>
+    {porCima && ReactDOM.createPortal(<ListaLateral kicker={legenda || "PAINEL"} titulo={titulo} onFechar={() => setPorCima(false)}>
       {children}
       {verTudo && onVerTudo && <button type="button" className="grupo-ver-tudo" onClick={onVerTudo}>{verTudo}</button>}
       {maisLinks.filter((l) => l && l.texto && l.onClick).map((l) => <button key={l.texto} type="button" className="grupo-ver-tudo grupo-ver-mais" onClick={l.onClick}>{l.texto}</button>)}
@@ -11115,7 +11177,7 @@ function RecadoPraManu({ db, demo, notify }) {
   const [recados, setRecados] = useState([]);
   const carregar = useCallback(async () => {
     if (demo || !db) return;
-    const { data } = await db.from("caixa_entrada").select("id,texto,processado,processado_em,criado_em,conversa").contains("conversa", [{ meta: { tipo_operacional: "recado_manu", origem: "secao_manu" } }]).order("criado_em", { ascending: false }).limit(8);
+    const { data } = await db.from("caixa_entrada").select("id,texto,processado,processado_em,criado_em,conversa").contains("conversa", JSON.stringify([{ meta: { tipo_operacional: "recado_manu", origem: "secao_manu" } }])).order("criado_em", { ascending: false }).limit(8);
     const corte = Date.now() - 7 * 86400000;
     setRecados((data || []).filter((r) => !r.processado || new Date(r.processado_em || r.criado_em).getTime() > corte));
   }, [db, demo]);
@@ -11441,7 +11503,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
     if (demo) { notify("Encerrado (demo).", "ok"); setBusyCobranca(null); return; }
     try {
       if (svc) {
-        const motivo = `Encerrado por Diego em ${compactDate(today)} após ${nTent} tentativa(s) de contato sem retorno.`;
+        const motivo = `Encerrado por Diego em ${compactDate(today)} após ${quantos(nTent, "tentativa", "tentativas")} de contato sem retorno.`;
         const { error } = await db.from("servicos").update({ status: "perdido", proxima_acao: await acaoPorCimaDoBanco(db, svc.id, motivo), atualizado_em: new Date().toISOString() }).eq("id", svc.id);
         if (error) throw error;
         await db.from("historico").insert({ o_que: `Cobrança encerrada: ${svc.clientes?.nome || a.titulo}`, por: "diego", detalhe: motivo });
@@ -11555,7 +11617,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
       // AGORA RECOLHÍVEL (Diego, 12/10/2026: "os casos esperando rota têm que ser recolhidos também").
       // O selo com o número continua à vista; a lista abre no toque.
       return <CardRecolhivel className="content-card encaixes-card" selo={encaixes.length} tom="azul" icone="📍"
-        cabecalho={<><p className="kicker">ENCAIXES DE ROTA</p><h3>{encaixes.length} caso(s) esperando rota</h3><span className="ficha-note" style={{ margin: 0 }}>Sem data de propósito: quando fechar rota pra região, encaixa.</span></>}>
+        cabecalho={<><p className="kicker">ENCAIXES DE ROTA</p><h3>{quantos(encaixes.length, "caso", "casos")} esperando rota</h3><span className="ficha-note" style={{ margin: 0 }}>Sem data de propósito: quando fechar rota pra região, encaixa.</span></>}>
         {/* SEM `funil-dir` NESTE CARD, medido no A23 (360px): a `status-pill` "AGUARDANDO ROTA" é uppercase
             e sobe pra 13px no celular — comia 164px de um cartão de 292 e espremia nome, região e ação em
             86px. Não havia estouro de página, então o teste de largura sozinho passava; o defeito era a
@@ -11617,7 +11679,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
         pequena dentro de Atrasados, Hoje e Próximos (os três compartilham o mesmo filtro). Quando algum filtro
         está ligado, o cabeçalho de cada card mostra um selinho laranja — compromisso "sumido" é o primeiro
         sintoma de filtro esquecido, então o aviso fica na cara, mesmo com o card fechado. */}
-    {filtroAtivo && <p className="filtro-aviso">{rotuloFiltro}{escondidosPorFiltro > 0 ? ` · ${escondidosPorFiltro} escondido(s)` : ""} · <button type="button" onClick={() => { setFiltroTipo("todos"); setFiltroSelo(null); }}>Mostrar todos</button></p>}
+    {filtroAtivo && <p className="filtro-aviso">{rotuloFiltro}{escondidosPorFiltro > 0 ? ` · ${quantos(escondidosPorFiltro, "escondido", "escondidos")}` : ""} · <button type="button" onClick={() => { setFiltroTipo("todos"); setFiltroSelo(null); }}>Mostrar todos</button></p>}
     {/* TOPO DO PAINEL (Diego, 11/10/2026: "compromisso atrasado, Hoje e próximos compromissos são os mais
         importantes"): os três ficam no alto, como cards grandes, fora do grupo Pendências. */}
     <ContadorAgua db={db} demo={demo} notify={notify} />
@@ -11689,7 +11751,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
     {/* PENDÊNCIAS com legenda (13/10/2026): o Diego abriu "Pendências · 8" e não entendeu pra que servia. Fechado, o
         grupo diz em uma linha o que tem dentro: compromisso parado há mais de 14 dias, cobrança remota sem hora e
         conversa recente que encerrou sem virar nada. */}
-    <GrupoRecolhivel titulo="Pendências" legenda="parado há mais de 14 dias · cobrança sem hora · conversa sem destino" contagem={contagemPendencias} verTudo="ver a agenda toda ›" onVerTudo={onVerAgenda}>
+    <GrupoRecolhivel titulo="Pendências" legenda={"parado há mais de 14 dias\u00a0· cobrança sem hora\u00a0· conversa sem destino"} contagem={contagemPendencias} verTudo="ver a agenda toda ›" onVerTudo={onVerAgenda}>
     {antigos.length > 0 && <CardRecolhivel id="secao-revisao-antiga" className="content-card revisao-antiga" selo={antigos.length} tom="ambar" icone="🗂"
       cabecalho={<><p className="kicker">REVISÃO ANTIGA</p><h3>{quantos(antigos.length, "compromisso", "compromissos")} com mais de 14 dias</h3>
       <span className="ficha-note" style={{ margin: 0 }}>{antigosAcima30.length} com mais de 30 dias · histórico preservado para revisão</span></>}>
@@ -11697,7 +11759,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
     {/* COBRANÇAS SEM HORA (12/10/2026): vieram da aba Agenda, que saiu da barra. Remoto sem hora não é rota, então
         não entra em Hoje/Próximos; aqui ficam recolhidas, como lá. */}
     {semHora.length > 0 && <CardRecolhivel id="secao-sem-hora" className="content-card" selo={semHora.length} tom="azul" icone="◌"
-      cabecalho={<><p className="kicker">ESPERANDO CONTATO</p><h3>{semHora.length} cobrança(s) sem hora marcada</h3>
+      cabecalho={<><p className="kicker">ESPERANDO CONTATO</p><h3>{quantos(semHora.length, "cobrança", "cobranças")} sem hora marcada</h3>
       <span className="ficha-note" style={{ margin: 0 }}>remoto, não ocupa rota</span></>}>
       {[...semHora].sort(ordenarCompromisso).map(cardAtrasado)}</CardRecolhivel>}
     {/* A linha "PESSOAIS · N item(ns) com data vencida" saiu daqui (12/10/2026): pessoal vencido agora mora em Atrasados. */}
@@ -11711,7 +11773,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
       if (!perdidas.length) return null;
       return <CardRecolhivel className="warning-card" selo={perdidas.length} tom="vermelho" icone="💬"
         cabecalho={<><p className="kicker">CONVERSA SEM DESTINO</p>
-          <h3>{perdidas.length} conversa(s) encerrada(s) sem virar nada</h3>
+          <h3>{quantos(perdidas.length, "conversa encerrada", "conversas encerradas")} sem virar nada</h3>
           <span className="ficha-note" style={{ margin: 0 }}>Sem cliente, sem serviço e sem compromisso vivo com esse número</span></>}>
         {perdidas.slice(0, 8).map((a) => {
           const tel = telefoneWhatsapp(a.bruto);
@@ -11733,14 +11795,14 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
         if (!abertos.length) return null;
         const total = abertos.reduce((soma, s) => soma + Number(s.valor_orcamento || 0), 0);
         const semValor = abertos.filter((s) => !Number(s.valor_orcamento)).length;
-        return <button type="button" className="pend-linha com-selo tom-laranja" onClick={onVerOrcamentos || onVerLeads}><span className="selo-num" aria-hidden="true"><b>{abertos.length}</b><small>$</small></span><h3>{abertos.length} orçamento(s) aberto(s) · {money(total)}<span className="linha-sub">{semValor ? `${semValor} ainda sem valor · ` : ""}{abertos.slice(0, 3).map((s) => s.clientes?.nome || s.titulo).join(", ")}{abertos.length > 3 ? ` e mais ${abertos.length - 3}` : ""}</span></h3><i>ver ›</i></button>;
+        return <button type="button" className="pend-linha com-selo tom-laranja" onClick={onVerOrcamentos || onVerLeads}><span className="selo-num" aria-hidden="true"><b>{abertos.length}</b><small>$</small></span><h3>{quantos(abertos.length, "orçamento aberto", "orçamentos abertos")} · {money(total)}<span className="linha-sub">{semValor ? `${semValor} ainda sem valor · ` : ""}{abertos.slice(0, 3).map((s) => s.clientes?.nome || s.titulo).join(", ")}{abertos.length > 3 ? ` e mais ${abertos.length - 3}` : ""}</span></h3><i>ver ›</i></button>;
       })()}
       {(() => {
         const novos = services.filter((s) => s.status === "lead");
         if (!novos.length) return null;
-        return <button type="button" className="pend-linha com-selo tom-azul" onClick={onVerLeads}><span className="selo-num" aria-hidden="true"><b>{novos.length}</b><small>✦</small></span><h3>{novos.length} lead(s) novo(s)<span className="linha-sub">{novos.slice(0, 3).map((s) => s.clientes?.nome || s.titulo).join(", ")}{novos.length > 3 ? ` e mais ${novos.length - 3}` : ""}</span></h3><i>ver ›</i></button>;
+        return <button type="button" className="pend-linha com-selo tom-azul" onClick={onVerLeads}><span className="selo-num" aria-hidden="true"><b>{novos.length}</b><small>✦</small></span><h3>{quantos(novos.length, "lead novo", "leads novos")}<span className="linha-sub">{novos.slice(0, 3).map((s) => s.clientes?.nome || s.titulo).join(", ")}{novos.length > 3 ? ` e mais ${novos.length - 3}` : ""}</span></h3><i>ver ›</i></button>;
       })()}
-      {noAction.length > 0 && <button type="button" className="pend-linha com-selo tom-verde" onClick={onSemProximaAcao}><span className="selo-num" aria-hidden="true"><b>{noAction.length}</b><small>◇</small></span><h3>{noAction.length} lead(s) sem próxima ação</h3><i>ver leads ›</i></button>}
+      {noAction.length > 0 && <button type="button" className="pend-linha com-selo tom-verde" onClick={onSemProximaAcao}><span className="selo-num" aria-hidden="true"><b>{noAction.length}</b><small>◇</small></span><h3>{quantos(noAction.length, "lead", "leads")} sem próxima ação</h3><i>ver leads ›</i></button>}
       <RetornosVencidosCard services={services} today={today} onVerLeads={onVerRetornosVencidos} onOpenFicha={onOpenFicha} notify={notify} />
       {blocoEncaixes}
     </GrupoRecolhivel>
@@ -11772,7 +11834,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
         cabecalho={(aberto) => temPrazo
           ? <><b>{money(r.totalVencidas + r.totalUrgentes)} a pagar {r.vencidas.length ? `— tem conta vencida · próximos ${DIAS_ANTECEDENCIA_CONTAS} dias` : `nos próximos ${DIAS_ANTECEDENCIA_CONTAS} dias`}</b>
               {!aberto && alerta.slice(0, 8).map(linhaConta)}
-              {!aberto && alerta.length > 8 && <span>e mais {alerta.length - 8} conta(s) — toque em abrir</span>}</>
+              {!aberto && alerta.length > 8 && <span>e mais {quantos(alerta.length - 8, "conta", "contas")} — toque em abrir</span>}</>
           : <b>{money(r.totalSemVencimento)} a pagar quando houver saldo</b>}
         resumo={r.potencialCaixa > 0
           ? <span>💰 Dá pra levantar {money(r.potencialCaixa)}{r.prontosSemCobranca.length ? ` — ${r.prontosSemCobranca.slice(0, 3).map((s) => s.clientes?.nome || s.titulo).join(", ")} sem pagamento registrado` : ""}</span>
@@ -11796,7 +11858,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
         // "Próxima" é a que ainda vai vencer; as vencidas já estão no card de cima (25/12/2026).
         const proxima = futuras.find((f) => (f.data || "") >= today) || futuras[0];
         return <CardRecolhivel seloTexto={money(total)} tom="ambar" icone="◷"
-          cabecalho={<><p className="kicker">A PAGAR</p><h3>{futuras.length} conta(s) a pagar</h3><span className="ficha-note" style={{ margin: 0 }}>Próxima: {nomeDaConta(proxima)} · {compactDate(proxima.data)}</span></>}>
+          cabecalho={<><p className="kicker">A PAGAR</p><h3>{quantos(futuras.length, "conta", "contas")} a pagar</h3><span className="ficha-note" style={{ margin: 0 }}>Próxima: {nomeDaConta(proxima)} · {compactDate(proxima.data)}</span></>}>
           {futuras.slice(0, 6).map((f) => <React.Fragment key={f.id}><span className="dinheiro-linha"><em>{compactDate(f.data)}</em><strong>{nomeDaConta(f)}</strong><b>{money(f.valor)}</b></span><CodigoPagamento codigo={f.codigo_pagamento} /></React.Fragment>)}
           {futuras.length > 6 && <span className="ficha-note">e mais {futuras.length - 6}</span>}
           {onVerAPagar && <button type="button" className="ghost" style={{ width: "100%", marginTop: 10 }} onClick={onVerAPagar}>Ver tudo em A pagar</button>}
@@ -11841,7 +11903,7 @@ function Dashboard({ anotarInicial = false, inbox, services, appointments, agend
         const baixos = (estoque || []).filter((e) => /^(ZERADO|ABAIXO)/i.test(String(e.status || "")));
         if (!baixos.length) return null;
         const zerados = baixos.filter((e) => /^ZERADO/i.test(String(e.status || ""))).length;
-        return <button type="button" className={`pend-linha com-selo ${zerados ? "tom-vermelho" : "tom-ambar"}`} onClick={onVerEstoque}><span className="selo-num" aria-hidden="true"><b>{baixos.length}</b><small>▦</small></span><h3>{baixos.length} item(ns) de estoque {zerados ? (zerados === baixos.length ? "zerado(s)" : "zerado(s) ou baixo(s)") : "abaixo do mínimo"}<span className="linha-sub">{baixos.slice(0, 3).map((e) => e.item).join(", ")}{baixos.length > 3 ? ` e mais ${baixos.length - 3}` : ""}</span></h3><i>estoque ›</i></button>;
+        return <button type="button" className={`pend-linha com-selo ${zerados ? "tom-vermelho" : "tom-ambar"}`} onClick={onVerEstoque}><span className="selo-num" aria-hidden="true"><b>{baixos.length}</b><small>▦</small></span><h3>{quantos(baixos.length, "item", "itens")} de estoque {zerados ? (zerados === baixos.length ? (zerados === 1 ? "zerado" : "zerados") : "zerados ou baixos") : "abaixo do mínimo"}<span className="linha-sub">{baixos.slice(0, 3).map((e) => e.item).join(", ")}{baixos.length > 3 ? ` e mais ${baixos.length - 3}` : ""}</span></h3><i>estoque ›</i></button>;
       })()}
     </GrupoRecolhivel>
     {/* ANOTAR AGORA virou botão flutuante (Painel único, etapa 2, 11/10/2026): o card no meio da página só era
@@ -12335,7 +12397,7 @@ function AddAgendaModal({ appointments, avisos, db, demo, notify, onClose, onDon
           const relevantes = avisosDaAgenda(avisos, appointments, hojeISO(), form.tipo === "presencial" ? form.cidade.trim() : "");
           if (!relevantes.length) return null;
           return <div className="warning-card" style={{ margin: 0 }}>
-            <b>⚑ Antes de marcar — {relevantes.length} aviso(s) da agenda</b>
+            <b>⚑ Antes de marcar — {quantos(relevantes.length, "aviso", "avisos")} da agenda</b>
             {relevantes.map((av) => <span key={av.id}>
               {av.encaixe ? "🚗 PODE DAR ENCAIXE DE ROTA · " : ""}
               {av.ref ? `${av.ref.titulo}${av.cidadeRef ? " · " + av.cidadeRef : ""}${av.ref.data ? " · " + compactDate(av.ref.data) : ""} — ` : ""}
@@ -12481,7 +12543,7 @@ function ConcluirModal({ db, demo, notify, appt, materiais, fornecedores, servic
       const r = operacao.resultado;
       notify(ehPedidoRemoto
         ? (pagamentoConfirmado ? "Pedido registrado e pago. O serviço aguarda o material chegar." : "Pedido registrado sem mexer no caixa. O serviço aguarda o material chegar.")
-        : (r.materiaisPendentes ? `Material registrado. Ainda faltam ${r.materiaisPendentes} item(ns); o serviço ainda não iniciou produção.`
+        : (r.materiaisPendentes ? `Material registrado. Ainda faltam ${quantos(r.materiaisPendentes, "item", "itens")}; o serviço ainda não iniciou produção.`
           : r.preProducaoAberta ? `Material em mãos. O serviço ainda não entrou em produção — falta: ${r.proximaAcao}`
           : "Material em mãos. O serviço entrou em produção."), "ok");
       // A próxima ação vem do resultado da operação; a tela não recalcula a sua e não sobrescreve a etapa
@@ -12508,7 +12570,7 @@ function ConcluirModal({ db, demo, notify, appt, materiais, fornecedores, servic
         },
       });
       const r = operacao.resultado;
-      notify(r.materiaisPendentes ? `Material registrado, mas ainda faltam ${r.materiaisPendentes} item(ns). O valor ficou como pergunta visível.` : "Material em mãos. A produção andou e o valor ficou como pergunta visível.", "ok");
+      notify(r.materiaisPendentes ? `Material registrado, mas ainda faltam ${quantos(r.materiaisPendentes, "item", "itens")}. O valor ficou como pergunta visível.` : "Material em mãos. A produção andou e o valor ficou como pergunta visível.", "ok");
       onDone({ agendaId: appt.id, removerAgenda: r.agendaId === appt.id, servicoId: r.servicoId, statusServico: r.statusServico, proximaAcao: r.materiaisPendentes ? "Buscar materiais restantes" : "Produzir e acompanhar o prazo" });
     } catch (e) { notify("A compra ficou visível para retomada: " + e.message, "error"); }
     finally { setBusy(false); }
@@ -12548,13 +12610,13 @@ function ConcluirModal({ db, demo, notify, appt, materiais, fornecedores, servic
       // Upload por último, best-effort: a garantia real (a pendência) já está de pé.
       if (files.length) {
         try { const uploaded = await uploadFiles(); await anexarArquivosNaPendencia(db, pend.id, uploaded); }
-        catch (upErr) { notify("Anotado, mas o(s) print(s) não anexaram: " + upErr.message, "error"); onDone({ agendaId: appt.id, servicoId: appt.servico_id || null, proximaAcao: pendente.trim() }); return; }
+        catch (upErr) { notify("Anotado, mas o anexo não subiu: " + upErr.message, "error"); onDone({ agendaId: appt.id, servicoId: appt.servico_id || null, proximaAcao: pendente.trim() }); return; }
       }
       notify("Anotado. Foi pra \"Precisa remarcar\" — o Claude organiza a nova data quando processar.", "ok");
       onDone({ agendaId: appt.id, servicoId: appt.servico_id || null, proximaAcao: pendente.trim() });
     } catch (e) { notify("Erro: " + e.message, "error"); } finally { setBusy(false); }
   };
-  const filePicker = <div className="composer-actions"><label className="file-button">{files.length ? `${files.length} print(s)` : "Anexar print(s) (opcional)"}<input type="file" accept="image/*" multiple onChange={(e) => setFiles((fs) => [...fs, ...Array.from(e.target.files || [])])} /></label></div>;
+  const filePicker = <div className="composer-actions"><label className="file-button">{files.length ? quantos(files.length, "print", "prints") : "Anexar prints (opcional)"}<input type="file" accept="image/*" multiple onChange={(e) => setFiles((fs) => [...fs, ...Array.from(e.target.files || [])])} /></label></div>;
   return <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="modal-card small">
       <div className="modal-head"><div><p className="kicker">CONCLUIR COMPROMISSO</p><h2>{appt.titulo}</h2></div><button className="ghost" onClick={onClose}>Fechar</button></div>
@@ -12645,7 +12707,7 @@ function ExplicarModal({ db, demo, notify, item, kind, onClose, onDone }) {
         }
         if (files.length) {
           try { const uploaded = await fazerUpload(); await anexarArquivosNaPendencia(db, pend.id, uploaded); }
-          catch (upErr) { notify("Anotado, mas o(s) print(s) não anexaram: " + upErr.message, "error"); onDone({ agendaId: item.id, servicoId: alvoServico || null, proximaAcao: null }); return; }
+          catch (upErr) { notify("Anotado, mas o anexo não subiu: " + upErr.message, "error"); onDone({ agendaId: item.id, servicoId: alvoServico || null, proximaAcao: null }); return; }
         }
         notify("Anotado. Foi pra \"Precisa remarcar\" — o Claude organiza a nova data quando processar.", "ok");
         onDone({ agendaId: item.id, servicoId: alvoServico || null, proximaAcao: null });
@@ -12668,7 +12730,7 @@ function ExplicarModal({ db, demo, notify, item, kind, onClose, onDone }) {
       <div className="form-grid">
         <label>{ehReagendar ? "O que explicar pro Claude?" : "O que foi feito / o que o Claude deve fazer?"}<textarea value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
         {files.length > 0 && <div className="composer-files">{files.map((f, i) => <span key={i} className="composer-file-chip">{f.name}<button type="button" onClick={() => setFiles((fs) => fs.filter((_, idx) => idx !== i))}>✕</button></span>)}</div>}
-        <div className="composer-actions"><label className="file-button">{files.length ? `${files.length} print(s)` : "Anexar print(s) (opcional)"}<input type="file" accept="image/*" multiple onChange={(e) => setFiles((fs) => [...fs, ...Array.from(e.target.files || [])])} /></label></div>
+        <div className="composer-actions"><label className="file-button">{files.length ? quantos(files.length, "print", "prints") : "Anexar prints (opcional)"}<input type="file" accept="image/*" multiple onChange={(e) => setFiles((fs) => [...fs, ...Array.from(e.target.files || [])])} /></label></div>
         <p className="ficha-note">{ehReagendar ? "Você só explica — o Claude abre o calendário e reagenda na próxima vez que você chamar. Não precisa escolher a data agora." : "Você explica o que rolou — o Claude atualiza o lead (status, próximo passo) na próxima vez que você chamar."}</p>
         <div className="ficha-actions"><button className="primary" onClick={submit} disabled={busy}>Registrar pro Claude</button><button className="ghost" onClick={onClose}>Cancelar</button></div>
       </div>
@@ -12717,7 +12779,7 @@ function AgendaPicker({ appointments, appt, onClose, onPicked }) {
         ? "Tarefa remota — não disputa horário nem estrada."
         : `Presencial${cidade ? " em " + cidade : ""} — horários livres que não apertam a estrada, o almoço (11h–13h) nem a igreja de ${IGREJA_ROTULO}; os arriscados ficam atrás do botão abaixo.`}</p>
       {!dias.length ? <div className="empty-state"><b>Sem horário sugerido nos próximos 14 dias.</b><span>Use "ver todos os horários" pra escolher manualmente.</span></div> : dias.map((dia) => <div className="picker-day" key={dia.dataISO}>
-        <div className={`picker-day-label${dia.conflito ? " conflito" : ""}`}>{compactDate(dia.dataISO)}{dia.doDia.length ? ` · ${dia.doDia.length} compromisso(s)` : " · dia livre"}{dia.cidadesDoDia.length ? ` · 🏙 ${dia.cidadesDoDia.join(", ")}` : ""}{dia.igreja ? ` · ⛪ ${IGREJA_ROTULO}` : ""}</div>
+        <div className={`picker-day-label${dia.conflito ? " conflito" : ""}`}>{compactDate(dia.dataISO)}{dia.doDia.length ? ` · ${quantos(dia.doDia.length, "compromisso", "compromissos")}` : " · dia livre"}{dia.cidadesDoDia.length ? ` · 🏙 ${dia.cidadesDoDia.join(", ")}` : ""}{dia.igreja ? ` · ⛪ ${IGREJA_ROTULO}` : ""}</div>
         {dia.conflito && <div className="picker-aviso">⚠️ Já tem {dia.outrasCidades.map((a) => `${(a.hora || "").slice(0, 5)} em ${a.cidade}`).join(", ")} — horários em vermelho não dão tempo de serviço + estrada.</div>}
         <div className="picker-slots">{dia.livres.map((h) => {
           const rota = horarioApertado(h, dia.outrasCidades, cidade);
@@ -12812,12 +12874,15 @@ function SaldoContasCard({ finances, db, demo, notify, contas: todasContas, erro
     } catch (e) { notify && notify("Não consegui salvar o saldo: " + (e.message || e)); }
   };
   if (erro || (!contas.length && !demo)) return erro ? <p className="ficha-note">Saldo por conta indisponível: {erro}</p> : null;
+  // "Em caixa" lá em cima é só da empresa; este total, na aba Todos, junta a conta pessoal. Os dois números diferentes sem
+  // dizer por quê pareciam erro de conta.
+  const somaPessoal = !somente && saldos.some((c) => CONTAS_PESSOAIS.includes(c.conta) && c.saldo) && saldos.some((c) => !CONTAS_PESSOAIS.includes(c.conta));
   const totalContas = saldos.reduce((soma, c) => soma + (c.saldo == null ? 0 : c.saldo), 0);
   // RECOLHIDO (15/10/2026, Financeiro limpo): fechado mostra só o total; abre no toque. `details` conta como
   // "algo aberto" pro botão voltar (ver a guarda do histórico).
-  return <details className="content-card saldo-contas"><summary className="card-head"><div><p className="kicker">SALDO POR CONTA</p><h3>Quanto tem em cada conta</h3></div><b className="saldo-contas-total">{money(totalContas)}</b></summary>
-    {saldos.map((c) => <div className="finance-row" key={c.conta}><div><strong>{c.nome}</strong><span>{c.saldo_inicial == null ? "Conte e informe o saldo inicial" : `Inicial ${money(c.saldo_inicial)} em ${compactDate(c.data_inicial)} · ${c.movs} lançamento(s) depois`}</span></div><div className="conta-linha"><b>{c.saldo == null ? "—" : money(c.saldo)}</b><button type="button" className="ghost" onClick={() => ajustar(c)}>Ajustar</button></div></div>)}
-    {semConta > 0 && <p className="ficha-note">{semConta} lançamento(s) pago(s) desde {compactDate(desde)} ainda estão sem conta e não entram nesses saldos. A Manu preenche a conta pelo comprovante.</p>}
+  return <details className="content-card saldo-contas"><summary className="card-head"><div><p className="kicker">SALDO POR CONTA</p><h3>Quanto tem em cada conta</h3>{somaPessoal && <span className="ficha-note" style={{ margin: 0 }}>empresa e pessoal juntas</span>}</div><b className="saldo-contas-total">{money(totalContas)}</b></summary>
+    {saldos.map((c) => <div className="finance-row" key={c.conta}><div><strong>{c.nome}</strong><span>{c.saldo_inicial == null ? "Conte e informe o saldo inicial" : `Inicial ${money(c.saldo_inicial)} em ${compactDate(c.data_inicial)} · ${quantos(c.movs, "lançamento", "lançamentos")} depois`}</span></div><div className="conta-linha"><b>{c.saldo == null ? "—" : money(c.saldo)}</b><button type="button" className="ghost" onClick={() => ajustar(c)}>Ajustar</button></div></div>)}
+    {semConta > 0 && <p className="ficha-note">{quantos(semConta, "lançamento pago", "lançamentos pagos")} desde {compactDate(desde)} ainda {semConta === 1 ? "está sem conta e não entra" : "estão sem conta e não entram"} nesses saldos.{MANU_LIGADA ? " A Manu preenche a conta pelo comprovante." : ""}</p>}
   </details>;
 }
 function FinanceView({ finances, dividas, services, db, demo, mode, notify, onChanged, onVerAPagar }) {
@@ -12915,19 +12980,19 @@ function FinanceView({ finances, dividas, services, db, demo, mode, notify, onCh
     </div>
     <BotaoClaude className="compacto botao-balanco" href={linkBalanco} rotulo="✳ Falar com o balanço" />
     {ehProLabore ? <section className="metric-grid finance-metrics">
-      <Metric label={mesSel ? "Pró-labore do mês" : "Pró-labore — todo o histórico"} value={money(paidIn)} detail={`${visiveis.length} retirada(s) · gastos pessoais e dízimo ficam na aba Pessoal`} tone="green" />
+      <Metric label={mesSel ? "Pró-labore do mês" : "Pró-labore — todo o histórico"} value={money(paidIn)} detail={`${quantos(visiveis.length, "retirada", "retiradas")} · gastos pessoais e dízimo ficam na aba Pessoal`} tone="green" />
     </section> : <>
       <p className="fin-dica">{ehPessoal ? "O que você tem na conta pessoal e o que tem pra pagar." : "O que a empresa tem, o que deve e o que ainda vai receber."}</p>
       <section className="fin-topo">
         <button type="button" className={`fin-grande caixa${focoAtivo === "todos" ? " ativo" : ""}`} onClick={() => setFoco("todos")}>
-          <span>Em caixa</span><b><NumeroAnimado valor={money(caixaEmpresa)} /></b><small>{saldosDoCaixa.length ? `${ehPessoal ? "conta pessoal" : "soma das contas da empresa"} hoje: ${saldosDoCaixa.map((c) => `${c.nome} ${money(c.saldo)}`).join(" · ")}` : ehPessoal ? "dinheiro pessoal hoje" : "dinheiro da empresa hoje"}</small>
+          <span>Em caixa</span><b><NumeroAnimado valor={money(caixaEmpresa)} /></b><small>{saldosDoCaixa.length ? `${ehPessoal ? "conta pessoal" : "soma das contas da empresa"} hoje: ${saldosDoCaixa.map((c) => semQuebra(`${c.nome} ${money(c.saldo)}`)).join(" · ")}` : ehPessoal ? "dinheiro pessoal hoje" : "dinheiro da empresa hoje"}</small>
         </button>
         <button type="button" className="fin-grande pagar" onClick={onVerAPagar || undefined}>
           <span>A pagar em 30 dias</span><b><NumeroAnimado valor={money(totalAPagar30)} /></b>
-          <small>{aPagar30.length ? `${aPagar30.length} conta(s)${resumo.vencidas.length ? ` · ${resumo.vencidas.length} vencida(s)` : ""}` : "nada vence em 30 dias"}{resumo.aPagar.length > aPagar30.length ? ` · ${money(resumo.totalAPagar)} com as parcelas até ${compactDate(ultimaParcela)}` : ""}{dividasAbertas.length && !ehPessoal ? ` · ${money(totalDividas)} sem data` : ""}</small>
+          <small>{aPagar30.length ? `${quantos(aPagar30.length, "conta", "contas")}${resumo.vencidas.length ? ` · ${quantos(resumo.vencidas.length, "vencida", "vencidas")}` : ""}` : "nada vence em 30 dias"}{resumo.aPagar.length > aPagar30.length ? ` · ${money(resumo.totalAPagar)} com as parcelas até ${compactDate(ultimaParcela)}` : ""}{dividasAbertas.length && !ehPessoal ? ` · ${money(totalDividas)} sem data` : ""}</small>
         </button>
         <button type="button" className={`fin-grande receber${focoAtivo === "receber" ? " ativo" : ""}`} onClick={() => setFoco(foco === "receber" ? "todos" : "receber")}>
-          <span>A receber</span><b><NumeroAnimado valor={money(totalAReceber)} /></b><small>{resumo.aReceber.length} saldo(s) de cliente</small>
+          <span>A receber</span><b><NumeroAnimado valor={money(totalAReceber)} /></b><small>{quantos(resumo.aReceber.length, "saldo", "saldos")} de cliente</small>
         </button>
       </section>
       <p className="fin-dica">{mesSel ? "Neste mês:" : "No total:"} o que entrou e o que saiu do caixa.</p>
@@ -12940,15 +13005,15 @@ function FinanceView({ finances, dividas, services, db, demo, mode, notify, onCh
     {!ehProLabore && <SaldoContasCard finances={finances} db={db} demo={demo} notify={notify} contas={contasSaldo.contas} erro={contasSaldo.erro} carregar={contasSaldo.carregar} somente={aba === "empresa" ? CONTAS_DA_EMPRESA : ehPessoal ? CONTAS_PESSOAIS : null} />}
     {focoAtivo === "receber"
       ? <AReceberBloco finances={finances} services={services} db={db} demo={demo} mode={mode} notify={notify} onChanged={onChanged} />
-      : <section className="content-card fin-lista"><div className="card-head"><div><h3>{tituloLista}</h3><p className="fin-dica">Tudo que a Manu lançou, do mais novo pro mais antigo. Toque numa linha pra ver a observação.</p></div></div>
+      : <section className="content-card fin-lista"><div className="card-head"><div><h3>{tituloLista}</h3><p className="fin-dica">Do mais novo pro mais antigo. Toque numa linha pra ver a observação.</p></div></div>
         {noFoco.map((item) => {
           const aberto = abertoId === item.id;
           const texto = descricaoFinanceiraVisivel(item.descricao);
           const neutro = lancamentoNeutro(item);
-          const extras = [compactDate(item.data), item.categoria, item.conta ? contaNome(item.conta) : null, item.status && item.status !== "pago" ? item.status : null, neutro ? "não conta em entradas/saídas" : null].filter(Boolean).join(" · ");
+          const extras = [compactDate(item.data), nomeDaCategoria(item.categoria), item.conta ? contaNome(item.conta) : null, item.status && item.status !== "pago" ? item.status : null, neutro ? "não conta em entradas/saídas" : null].filter(Boolean).join(" · ");
           return <div className={`fin-item${aberto ? " aberto" : ""}`} key={item.id}>
             <button type="button" className="fin-linha" aria-expanded={aberto} onClick={() => setAbertoId(aberto ? null : item.id)}>
-              <span className="fin-quem"><strong>{tituloCurtoFinanceiro(texto) || item.categoria || "Lançamento"}</strong><span>{extras}</span></span>
+              <span className="fin-quem"><strong>{tituloCurtoFinanceiro(texto) || nomeDaCategoria(item.categoria) || "Lançamento"}</strong><span>{extras}</span></span>
               <b className={neutro ? "neutro" : item.tipo}>{neutro ? "↔" : item.tipo === "saida" ? "−" : "+"} {money(item.valor)}</b>
             </button>
             {aberto && <div className="fin-detalhe">
@@ -12958,7 +13023,7 @@ function FinanceView({ finances, dividas, services, db, demo, mode, notify, onCh
                   quê, coloquei duas manualmente"). Quem preenche a conta é a Manu, pelo comprovante; aqui ele só lê. */}
               {trocandoConta === item.id
                 ? <label className="fin-conta">Conta <select className="conta-select" aria-label="Conta" value={item.conta || ""} onChange={(e) => { setTrocandoConta(null); definirContaDoLancamento(db, demo, item, e.target.value, notify, onChanged); }}><option value="">Sem conta</option>{CONTAS_BANCARIAS.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-                : <p className="fin-conta">Conta: <b>{item.conta ? contaNome(item.conta) : "ainda não informada"}</b>{item.conta ? "" : " · a Manu preenche pelo comprovante"} · <button type="button" className="ficha-link" onClick={() => setTrocandoConta(item.id)}>trocar</button></p>}
+                : <p className="fin-conta">Conta: <b>{item.conta ? contaNome(item.conta) : "ainda não informada"}</b>{!item.conta && MANU_LIGADA ? " · a Manu preenche pelo comprovante" : ""} · <button type="button" className="ficha-link" onClick={() => setTrocandoConta(item.id)}>trocar</button></p>}
             </div>}
           </div>;
         })}
@@ -13398,7 +13463,7 @@ function ProfissionaisView({ finances, services, profissionais, referencias = []
     <HistoricoMaoDeObra referencias={referencias} profissionais={ativos} db={db} demo={demo} notify={notify} onChanged={onChanged} />
     <section className="metric-grid finance-metrics">
       <Metric label="Falta pagar de mão de obra" value={money(faltaTotal)} detail={`${qtdAbertos} em aberto${qtdSemValor ? ` · ${qtdSemValor} sem valor` : ""}`} tone={qtdSemValor ? "orange" : "yellow"} />
-      <Metric label="Vales ainda soltos" value={money(valesSoltosTotal)} detail={contasComAlgo.filter((c) => c.somaVales > 0).map((c) => `${c.nome.split(" ")[0]} ${money(c.somaVales)}`).join(" · ") || `${qtdValesSoltos} vale(s) sem serviço`} tone="red" />
+      <Metric label="Vales ainda soltos" value={money(valesSoltosTotal)} detail={contasComAlgo.filter((c) => c.somaVales > 0).map((c) => `${c.nome.split(" ")[0]} ${money(c.somaVales)}`).join(" · ") || `${quantos(qtdValesSoltos, "vale", "vales")} sem serviço`} tone="red" />
       <Metric label="Sai do caixa no acerto" value={money(saiNoAcerto)} detail="Falta menos vale, por pessoa" tone="green" />
     </section>
 
@@ -13519,7 +13584,7 @@ function ProfissionaisView({ finances, services, profissionais, referencias = []
         {/* PAGAMENTO SEM SERVIÇO: informação, não cobrança. Os antigos nunca vão ter serviço, e empilhar um
             alerta por linha faria ele parar de ler a conta. Uma frase só; abre quem quiser amarrar. */}
         {conta.pagamentosSoltos.length > 0 && <div className="acerto-resumo">
-          <span>{money(somaValores(conta.pagamentosSoltos))} pagos em {conta.pagamentosSoltos.length} lançamento(s) sem serviço dele — não entram em saldo nenhum.</span>
+          <span>{money(somaValores(conta.pagamentosSoltos))} pagos em {quantos(conta.pagamentosSoltos.length, "lançamento", "lançamentos")} sem serviço dele — não entram em saldo nenhum.</span>
           <button className="ghost" onClick={() => setAberto(aberto === chaveSoltos ? null : chaveSoltos)}>{aberto === chaveSoltos ? "Ocultar" : "Ver"}</button>
         </div>}
         {aberto === chaveSoltos && <div className="acerto-detalhe">
@@ -13537,11 +13602,11 @@ function ProfissionaisView({ finances, services, profissionais, referencias = []
         {(conta.abertos > 0 || conta.somaVales > 0 || conta.somaAvulsos > 0) && <div className="acerto-resumo"><span>
           Serviços em aberto {money(conta.faltaServicos)}{conta.somaAvulsos ? ` + avulsos ${money(conta.somaAvulsos)}` : ""}{conta.somaVales ? ` − vales soltos ${money(conta.somaVales)}` : ""} = <strong>{conta.total >= 0 ? money(conta.total) + " a pagar" : money(-conta.total) + " adiantado"}</strong>
         </span></div>}
-        {conta.semValor > 0 && <p className="ficha-note">Falta anotar a mão de obra de {conta.semValor} serviço(s). Enquanto isso eles não entram no total.</p>}
+        {conta.semValor > 0 && <p className="ficha-note">Falta anotar a mão de obra de {quantos(conta.semValor, "serviço", "serviços")}. Enquanto isso eles não entram no total.</p>}
 
         {/* O ACERTO DOS AVULSOS PAGA O LÍQUIDO, NUNCA O CHEIO: o vale já saiu do caixa no dia em que ele pegou.
             Pagar o total dos trabalhos aqui faria o mesmo dinheiro sair duas vezes. */}
-        {conta.avulsosSemValor > 0 && <p className="ficha-note">Falta valor em {conta.avulsosSemValor} trabalho(s) avulso(s) — o acerto não fecha assim, senão você paga por baixo.</p>}
+        {conta.avulsosSemValor > 0 && <p className="ficha-note">Falta valor em {quantos(conta.avulsosSemValor, "trabalho avulso", "trabalhos avulsos")} — o acerto não fecha assim, senão você paga por baixo.</p>}
         {conta.avulsos.length > 0 && (confirmando === conta.chave
           ? <div className="agenda-acoes">
               <span>{money(conta.somaAvulsos)} de trabalho avulso {conta.somaVales ? `− ${money(conta.somaVales)} de vale ` : ""}= <strong>{money(Math.max(0, liquidoAvulsos))} do caixa agora</strong></span>
@@ -13554,7 +13619,7 @@ function ProfissionaisView({ finances, services, profissionais, referencias = []
       {/* SERVIÇO EM ANDAMENTO SEM PROFISSIONAL não cai na conta de ninguém. Fica recolhido: boa parte é serviço
           que ainda nem foi distribuído, e isso é estado normal, não pendência. */}
       {filtroAtivo === "todos" && acerto.semProfissional.length > 0 && <div className="vale-fornecedor">
-        <div className="vale-fornecedor-head"><strong>{acerto.semProfissional.length} serviço(s) em andamento sem profissional vinculado</strong>
+        <div className="vale-fornecedor-head"><strong>{quantos(acerto.semProfissional.length, "serviço", "serviços")} em andamento sem profissional vinculado</strong>
           <button className="ghost" onClick={() => setAberto(aberto === "sem-prof" ? null : "sem-prof")}>{aberto === "sem-prof" ? "Ocultar" : "Ver"}</button></div>
         {aberto === "sem-prof" && acerto.semProfissional.map(({ servico: s, sugestaoId }) => {
           const chave = "serv-" + s.id;
@@ -13596,6 +13661,9 @@ function materialEstaEmTransito(item) { return (item?.descricao || "").startsWit
 // status do vale continuaram iguais. O que mudou foi o NOME do lançamento, que passou a exibir "[ABATIDO]"
 // na lista do Financeiro — e ver a linha mudar sozinha depois de mexer noutra aba parece, com toda razão,
 // que o caixa foi alterado. Aparência de alteração no dinheiro é tão ruim quanto alteração de verdade.
+// Categoria é texto do banco: algumas nasceram como código ("recebimento_cliente") e apareciam assim na tela.
+const NOME_DA_CATEGORIA = { recebimento_cliente: "Recebido de cliente" };
+function nomeDaCategoria(categoria) { const c = String(categoria || "").trim(); return NOME_DA_CATEGORIA[c] || c.replace(/_/g, " "); }
 function descricaoFinanceiraVisivel(descricao) { return String(descricao || "").replace(MATERIAL_EM_MAOS_TAG, "").replace(MATERIAL_EM_TRANSITO_TAG, "").replace(VALE_ABATIDO_TAG, ""); }
 // CONTA CANCELADA NÃO É CONTA A PAGAR (25/12/2026). Aqui nada se apaga: cancelar uma conta é zerar o valor e escrever
 // CANCELADO na frente. Só que a linha continua `a_pagar`, e o app seguia contando: "Próxima: CANCELADO 24/10...", "VENCIDA
@@ -13642,7 +13710,7 @@ function LinhaQueAbre({ descricao, nome = "", valor, classe = "", children }) {
 // Cabeçalho de uma conta em A pagar.
 function CabecalhoDaConta({ conta, hoje }) {
   return <LinhaQueAbre descricao={conta.descricao} nome={conta.categoria} valor={money(conta.valor)} classe="saida">
-    {(conta.data || "") < hoje ? <em>Venceu {compactDate(conta.data)}</em> : <>Vence {compactDate(conta.data)}</>} · {conta.escopo === "pessoal" ? "Pessoal" : "Empresa"} · {conta.categoria}
+    {(conta.data || "") < hoje ? <em>Venceu {compactDate(conta.data)}</em> : <>Vence {compactDate(conta.data)}</>} · {conta.escopo === "pessoal" ? "Pessoal" : "Empresa"} · {nomeDaCategoria(conta.categoria)}
   </LinhaQueAbre>;
 }
 // Compra antiga entrou sem fornecedor e fica pedindo atenção. "Conferido" é só a marca de que o Diego já olhou
@@ -14178,7 +14246,7 @@ function ComprasView({ finances, fornecedores, services, appointments, db, demo,
         },
       });
       const r = operacao.resultado;
-      notify(r.materiaisPendentes ? `Material confirmado. Ainda faltam ${r.materiaisPendentes} item(ns).` : (r.statusServico === "producao" ? "Material em mãos. O serviço entrou em produção." : "Material de estoque registrado."), "ok");
+      notify(r.materiaisPendentes ? `Material confirmado. Ainda faltam ${quantos(r.materiaisPendentes, "item", "itens")}.` : (r.statusServico === "producao" ? "Material em mãos. O serviço entrou em produção." : "Material de estoque registrado."), "ok");
       setConfirmando(null); await onChanged();
     } catch (e) { notify("A operação ficou visível para retomada: " + e.message, "error"); } finally { setBusy(false); }
   };
@@ -14270,13 +14338,13 @@ function ComprasView({ finances, fornecedores, services, appointments, db, demo,
       <summary>Gastos com material — números e histórico</summary>
     <section className="metric-grid finance-metrics">
       <Metric label="Material neste mês" value={money(totalMes)} detail={mesLabel(mesAtual)} tone="red" />
-      <Metric label="A comprar" value={money(totalAComprar)} detail={`${aComprar.length} item(ns) na lista`} tone="orange" />
-      {emMaosAPagar.length > 0 && <Metric label="Em mãos, falta pagar" value={money(totalEmMaosAPagar)} detail={`${emMaosAPagar.length} nota(s) com o fornecedor`} tone="red" />}
-      <Metric label="Total em material" value={money(total)} detail={`${compras.length} compra(s)`} tone="green" />
+      <Metric label="A comprar" value={money(totalAComprar)} detail={`${quantos(aComprar.length, "item", "itens")} na lista`} tone="orange" />
+      {emMaosAPagar.length > 0 && <Metric label="Em mãos, falta pagar" value={money(totalEmMaosAPagar)} detail={`${quantos(emMaosAPagar.length, "nota", "notas")} com o fornecedor`} tone="red" />}
+      <Metric label="Total em material" value={money(total)} detail={`${quantos(compras.length, "compra", "compras")}`} tone="green" />
     </section>
 
     {revisar.length > 0 && <section className="content-card">
-      <div className="card-head"><div><p className="kicker">PRECISA DE REVISÃO</p><h3>{revisar.length} compra(s) sem fornecedor</h3></div></div>
+      <div className="card-head"><div><p className="kicker">PRECISA DE REVISÃO</p><h3>{quantos(revisar.length, "compra", "compras")} sem fornecedor</h3></div></div>
       <p className="ficha-note">Lançamentos antigos, de antes desta aba existir. Diga de qual fornecedor foi — ou marque como conferida se já está certo. Nada é apagado.</p>
       {revisar.map((c) => <div className="finance-row" key={c.id}>
         <div><strong>{descricaoFinanceiraVisivel(c.descricao) || "Material"}</strong><span>{compactDate(c.data)} · {money(c.valor)}</span>
@@ -14363,7 +14431,7 @@ function ComprasView({ finances, fornecedores, services, appointments, db, demo,
           O rótulo agora diz exatamente o que a conta faz. A margem de verdade depende de custo de mão de
           obra vinculado ao serviço (`v_servico_aprendizado` já consolida parte disso) e é item próprio —
           ver o recado INTELIGÊNCIA DE SERVIÇO + CONSUMO REAL, de 01/09. */}
-      <div className="card-head"><div><p className="kicker">{aba === "servico" ? "SALDO APÓS O MATERIAL, POR SERVIÇO" : "GASTO AGRUPADO"}</p><h3>{compras.length} compra(s)</h3></div></div>
+      <div className="card-head"><div><p className="kicker">{aba === "servico" ? "SALDO APÓS O MATERIAL, POR SERVIÇO" : "GASTO AGRUPADO"}</p><h3>{quantos(compras.length, "compra", "compras")}</h3></div></div>
       {!compras.length && <div className="empty-state"><b>Nenhuma compra de material registrada ainda.</b><span>Compras antigas lançadas soltas no Financeiro aparecem aqui depois de reclassificadas.</span></div>}
       {chaves.map((chave) => {
         const itens = grupos[chave];
@@ -14669,7 +14737,7 @@ function ListaDeCompras({ services, db, demo, mode, notify, onChanged }) {
       const lista = (s.materiais_necessarios || []).map((m, i) => idxs.includes(i) ? { ...m, pedido: true } : m);
       await gravar(s, lista);
     }
-    notify(`${itens.length} item(ns) da ${loja} marcados como pedidos — marque cada um quando chegar.`, "ok");
+    notify(`${quantos(itens.length, `item da ${loja} marcado como pedido`, `itens da ${loja} marcados como pedidos`)} — marque cada um quando chegar.`, "ok");
   };
   const remover = (servico, idx) => gravar(servico, (servico.materiais_necessarios || []).filter((_, i) => i !== idx));
   // Confirmar não apaga: arquiva. O que foi comprado continua registrado na ficha do serviço.
@@ -14698,14 +14766,14 @@ function ListaDeCompras({ services, db, demo, mode, notify, onChanged }) {
       const res = r?.resultado || {};
       notify(res.statusServico === "producao"
         ? `Lista fechada. ${servico.clientes?.nome || "O serviço"} entrou em produção.`
-        : `Lista fechada, mas ainda falta material chegar${res.comprasEmTransito ? ` (${res.comprasEmTransito} compra(s) em trânsito)` : ""} — o profissional não começa ainda.`, "ok");
+        : `Lista fechada, mas ainda falta material chegar${res.comprasEmTransito ? ` (${quantos(res.comprasEmTransito, "compra", "compras")} em trânsito)` : ""} — o profissional não começa ainda.`, "ok");
       await onChanged?.();
     } catch (e) { setConfirmandoLista(null); notify("Não salvou: " + e.message, "error"); } finally { setBusy(null); }
   };
   if (!ordenados.length) return <section className="content-card"><div className="card-head"><div><p className="kicker">LISTA DE COMPRAS</p><h3>Nada pra comprar</h3></div></div>
     <div className="empty-state"><b>Nenhum serviço ativo tem material anotado.</b><span>Peça pro Claude anotar o que falta em cada cliente, ou adicione na ficha do serviço.</span></div></section>;
   return <section className="content-card">
-    <div className="card-head"><div><p className="kicker">LISTA DE COMPRAS</p><h3>{faltam} item(ns) pra comprar</h3>
+    <div className="card-head"><div><p className="kicker">LISTA DE COMPRAS</p><h3>{quantos(faltam, "item", "itens")} pra comprar</h3>
       {/* O travado aparece no cabeçalho porque é decisão dele, não do app: material sem medida não some
           sozinho — alguém tem que medir. Mostrar o número é avisar; some da conta do "pra comprar". */}
       {travados > 0 && <span className="ficha-note" style={{ margin: 0 }}>+ {travados} esperando medida ou definição</span>}</div>
@@ -14838,7 +14906,7 @@ function DividasBloco({ dividas, finances }) {
   if (!abertas.length) return null;
   const total = abertas.reduce((s, x) => s + x.semData, 0);
   return <section className="content-card">
-    <div className="card-head"><div><p className="kicker">DÍVIDAS EM ABERTO · SEM VENCIMENTO</p><h3>{money(total)} em {abertas.length} dívida(s)</h3></div></div>
+    <div className="card-head"><div><p className="kicker">DÍVIDAS EM ABERTO · SEM VENCIMENTO</p><h3>{money(total)} em {quantos(abertas.length, "dívida", "dívidas")}</h3></div></div>
     {abertas.map(({ d, agendado, semData }) => {
       const saldo = saldoDivida(d);
       const pago = Number(d.valor_pago || 0);
@@ -14959,15 +15027,15 @@ function PlanoDeCaixa({ finances, services, escopo }) {
   if (!vencendo.length && !receber.length) return null;
   const apertado = projetado < 0;
   const sugestoes = [];
-  if (prontos.length) sugestoes.push({ tom: "verde", titulo: `${prontos.length} serviço(s) pronto(s) pra entregar`, valor: valorDe(prontos), nomes: prontos.map((s) => s.clientes?.nome || "cliente"), como: "Produção concluída. Entrega e recebimento dependem de confirmação própria." });
-  if (receberVencido.length) sugestoes.push({ tom: "amarelo", titulo: `${receberVencido.length} saldo(s) a receber já vencido(s)`, valor: valorDe(receberVencido), nomes: receberVencido.map(nomeDoSaldo), como: "Cliente já recebeu ou combinou pagar — é só cobrar." });
+  if (prontos.length) sugestoes.push({ tom: "verde", titulo: `${quantos(prontos.length, "serviço pronto", "serviços prontos")} pra entregar`, valor: valorDe(prontos), nomes: prontos.map((s) => s.clientes?.nome || "cliente"), como: "Produção concluída. Entrega e recebimento dependem de confirmação própria." });
+  if (receberVencido.length) sugestoes.push({ tom: "amarelo", titulo: `${quantos(receberVencido.length, "saldo a receber já vencido", "saldos a receber já vencidos")}`, valor: valorDe(receberVencido), nomes: receberVencido.map(nomeDoSaldo), como: "Cliente já recebeu ou combinou pagar — é só cobrar." });
   if (emProducao.length) sugestoes.push({ tom: "cinza", titulo: `${emProducao.length} em produção`, valor: valorDe(emProducao), nomes: emProducao.map((s) => s.clientes?.nome || "cliente"), como: "Ainda depende de material ou do profissional." });
   return <section className={`content-card plano-caixa${apertado ? " apertado" : ""}`}>
     <div className="card-head"><div><p className="kicker">PRÓXIMOS 15 DIAS</p>
       <h3>{apertado ? `Falta ${money(Math.abs(projetado))} pra fechar o mês` : `Sobra ${money(projetado)} depois de pagar tudo`}</h3></div></div>
     <div className="plano-linha"><span>Caixa hoje</span><b className={caixa >= 0 ? "entrada" : "saida"}>{money(caixa)}</b></div>
-    <div className="plano-linha"><span>A receber até lá {receberVencido.length ? `· ${receberVencido.length} já vencido(s)` : ""}</span><b className="entrada">+ {money(totalReceber)}</b></div>
-    <div className="plano-linha"><span>Vence até lá {atrasadas.length ? `· ${atrasadas.length} atrasada(s)` : ""}</span><b className="saida">− {money(totalVence)}</b></div>
+    <div className="plano-linha"><span>A receber até lá {receberVencido.length ? `· ${quantos(receberVencido.length, "já vencido", "já vencidos")}` : ""}</span><b className="entrada">+ {money(totalReceber)}</b></div>
+    <div className="plano-linha"><span>Vence até lá {atrasadas.length ? `· ${quantos(atrasadas.length, "atrasada", "atrasadas")}` : ""}</span><b className="saida">− {money(totalVence)}</b></div>
     <div className="plano-linha total"><span>{apertado ? "Descoberto" : "Sobra"}</span><b className={apertado ? "saida" : "entrada"}>{money(projetado)}</b></div>
     {!!sugestoes.length && <div className="plano-sugestoes">
       <p className="kicker">{apertado ? "DE ONDE TIRAR — DO MAIS RÁPIDO PRO MAIS DEMORADO" : "DINHEIRO PARADO EM TRABALHO"}</p>
@@ -15070,9 +15138,9 @@ function FuturoView({ finances, dividas, services, db, demo, mode, notify, onCha
     <div className="funil-filtros">{EF_ABAS.map((a) => <button key={a.id} className={escopoAba === a.id ? "active" : ""} onClick={() => setEscopoAba(a.id)}>{a.label}</button>)}</div>
     <PlanoDeCaixa finances={finances} services={services} escopo={escopoAba} />
     <section className="metric-grid finance-metrics">
-      <Metric label="Vence neste mês" value={money(doMes.reduce((s, c) => s + Number(c.valor), 0))} detail={`${doMes.length} conta(s)`} tone="orange" />
-      <Metric label="Atrasadas" value={money(atrasadas.reduce((s, c) => s + Number(c.valor), 0))} detail={atrasadas.length ? `${atrasadas.length} vencida(s)` : "Nada vencido"} tone="red" />
-      <Metric label="Próximos 60 dias" value={money(noHorizonte.reduce((s, c) => s + Number(c.valor), 0))} detail={`De ${contas.length} conta(s) no total`} tone="green" />
+      <Metric label="Vence neste mês" value={money(doMes.reduce((s, c) => s + Number(c.valor), 0))} detail={`${quantos(doMes.length, "conta", "contas")}`} tone="orange" />
+      <Metric label="Atrasadas" value={money(atrasadas.reduce((s, c) => s + Number(c.valor), 0))} detail={atrasadas.length ? `${quantos(atrasadas.length, "vencida", "vencidas")}` : "Nada vencido"} tone="red" />
+      <Metric label="Próximos 60 dias" value={money(noHorizonte.reduce((s, c) => s + Number(c.valor), 0))} detail={`De ${quantos(contas.length, "conta", "contas")} no total`} tone="green" />
     </section>
 
     <DividasBloco dividas={dividas} finances={finances} />
@@ -15098,7 +15166,7 @@ function FuturoView({ finances, dividas, services, db, demo, mode, notify, onCha
     </section>
 
     <section className="content-card">
-      <div className="card-head"><div><p className="kicker">POR VENCIMENTO</p><h3>{verTudo ? `${contas.length} conta(s) a pagar` : `${noHorizonte.length} conta(s) até ${compactDate(horizonte)}`}</h3>{contas.some((c) => restoDaConta(c.descricao)) && <p className="fin-dica">Toque na conta pra ver a anotação.</p>}</div></div>
+      <div className="card-head"><div><p className="kicker">POR VENCIMENTO</p><h3>{verTudo ? `${quantos(contas.length, "conta", "contas")} a pagar` : `${quantos(noHorizonte.length, "conta", "contas")} até ${compactDate(horizonte)}`}</h3>{contas.some((c) => restoDaConta(c.descricao)) && <p className="fin-dica">Toque na conta pra ver a anotação.</p>}</div></div>
       {!contas.length && <div className="empty-state"><b>Nenhuma saída futura agendada.</b><span>Parcela de cartão, aluguel e conta fixa entram aqui e aparecem no mês em que vão pesar.</span></div>}
       {!!contas.length && !noHorizonte.length && !verTudo && <div className="empty-state"><b>Nada vence nos próximos 60 dias.</b></div>}
       {meses.map((m) => <div key={m} className="vale-fornecedor">
@@ -15127,10 +15195,10 @@ function FuturoView({ finances, dividas, services, db, demo, mode, notify, onCha
       </div>)}
       {depois.length > 0 && <p className="ficha-note">{verTudo
         ? <>Mostrando tudo, inclusive o que vence depois de {compactDate(horizonte)}. <button type="button" className="ficha-link" onClick={() => setVerTudo(false)}>voltar pros próximos 60 dias</button></>
-        : <>Mais {money(depois.reduce((s, c) => s + Number(c.valor), 0))} em {depois.length} conta(s) depois de {compactDate(horizonte)} — parcelas já agendadas, nada pra decidir agora. <button type="button" className="ficha-link" onClick={() => setVerTudo(true)}>ver tudo</button></>}</p>}
+        : <>Mais {money(depois.reduce((s, c) => s + Number(c.valor), 0))} em {quantos(depois.length, "conta", "contas")} depois de {compactDate(horizonte)} — parcelas já agendadas, nada pra decidir agora. <button type="button" className="ficha-link" onClick={() => setVerTudo(true)}>ver tudo</button></>}</p>}
       {/* Canceladas: fora das contas e dos avisos, mas guardadas (cancelar, nunca apagar). */}
       {canceladas.length > 0 && <div className="contas-canceladas">
-        <p className="ficha-note">{canceladas.length} conta(s) cancelada(s), fora da soma. <button type="button" className="ficha-link" aria-expanded={verCanceladas} onClick={() => setVerCanceladas(!verCanceladas)}>{verCanceladas ? "esconder" : "ver"}</button></p>
+        <p className="ficha-note">{quantos(canceladas.length, "conta cancelada", "contas canceladas")}, fora da soma. <button type="button" className="ficha-link" aria-expanded={verCanceladas} onClick={() => setVerCanceladas(!verCanceladas)}>{verCanceladas ? "esconder" : "ver"}</button></p>
         {verCanceladas && canceladas.map((c) => <div className="finance-row" key={c.id}><div><strong>{c.categoria || "Conta"} de {compactDate(c.data)}</strong><span>{descricaoFinanceiraVisivel(c.descricao)}</span></div></div>)}
       </div>}
     </section>
@@ -15139,7 +15207,7 @@ function FuturoView({ finances, dividas, services, db, demo, mode, notify, onCha
 
 const DIA_LABEL = { domingo: "domingo", segunda: "segunda", terca: "terça", quarta: "quarta", quinta: "quinta", sexta: "sexta", sabado: "sábado" };
 function FornecedoresView({ fornecedores }) {
-  return <section className="content-card full"><div className="card-head"><div><p className="kicker">FORNECEDORES</p><h3>{fornecedores.length} cadastrado(s)</h3></div></div>
+  return <section className="content-card full"><div className="card-head"><div><p className="kicker">FORNECEDORES</p><h3>{quantos(fornecedores.length, "cadastrado", "cadastrados")}</h3></div></div>
     <div className="customer-list">{fornecedores.map((f) => <article key={f.id}>
       <div className="customer-avatar">{f.nome.slice(0, 2).toUpperCase()}</div>
       <div>
@@ -15181,7 +15249,7 @@ function CustomersView({ customers, services, search, setSearch, onOpenFicha }) 
     .filter((customer) => !soQuebrados || telefoneCorrigivel(customer.telefone));
   const partes = useEmPartes(visible, `${soQuebrados}|${search}`);
   return <section className="content-card full"><div className="card-head"><div><p className="kicker">BASE ÚNICA</p><h3>{visible.length} clientes</h3></div><input className="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome, telefone ou cidade" /></div>
-    {quebrados.length > 0 && <div className="duplicate-warning"><b>⚠ {quebrados.length} ficha(s) com telefone que não abre o WhatsApp</b><button onClick={() => setSoQuebrados((v) => !v)}>{soQuebrados ? "Ver todos os clientes" : "Ver só essas fichas"}</button></div>}
+    {quebrados.length > 0 && <div className="duplicate-warning"><b>⚠ {quantos(quebrados.length, "ficha", "fichas")} com telefone que não abre o WhatsApp</b><button onClick={() => setSoQuebrados((v) => !v)}>{soQuebrados ? "Ver todos os clientes" : "Ver só essas fichas"}</button></div>}
     <div className="customer-list">{partes.mostrados.map((customer) => {
       // CARD DE CLIENTE NO PADRÃO NOVO (Diego, 12/10/2026: "mudança nos cards do cliente, no visual"): em vez de
       // "2 ativo(s)", chips por status do que está vivo, o prazo mais perto e um aviso quando falta telefone/endereço.
@@ -15319,7 +15387,7 @@ function FichaModal({ db, demo, notify, clienteId, customers, services, forneced
       // Recados deste cliente pra Manu: só os que ainda interessam (abertos, ou vistos nos últimos 7 dias). Com a Manu
       // desligada (MANU_LIGADA) nem pergunta: ninguém lê esses recados, e o pedido só atrasava a ficha.
       MANU_LIGADA
-        ? db.from("caixa_entrada").select("id,texto,processado,processado_em,criado_em,conversa").contains("conversa", [{ meta: { tipo_operacional: "recado_manu", cliente_id: clienteId } }]).order("criado_em", { ascending: false }).limit(8)
+        ? db.from("caixa_entrada").select("id,texto,processado,processado_em,criado_em,conversa").contains("conversa", JSON.stringify([{ meta: { tipo_operacional: "recado_manu", cliente_id: clienteId } }])).order("criado_em", { ascending: false }).limit(8)
         : Promise.resolve({ data: [] }),
     ]);
     // Sem código de erro = o pedido nem chegou no banco (sinal): fica com o que o app já tinha e diz isso na ficha.

@@ -55,7 +55,7 @@ test('quem lê conta a pagar ou a receber passa pela mesma regra', () => {
   assert.match(plano, /ehEntradaFutura\(f\)/);
   const tela = trecho('function FuturoView(', 'const DIA_LABEL');
   assert.match(tela, /const canceladas = daAba\.filter\(contaAnulada\);/);
-  assert.match(tela, /cancelada\(s\), fora da soma/);
+  assert.match(tela, /"contas canceladas"\)\}, fora da soma/);
 });
 
 test('nome curto: a parcela fica, o resto do registro sai', () => {

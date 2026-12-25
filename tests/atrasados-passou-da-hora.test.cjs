@@ -16,6 +16,7 @@ const corte = (de, ate) => {
 const ctx = vm.createContext({});
 vm.runInContext(corte('function somarDias(', 'function corCompromisso('), ctx);
 vm.runInContext(corte('function diasDeAtraso(', '// ===== GRUPO RECOLHÍVEL'), ctx);
+vm.runInContext(corte('function quantos(', '\n'), ctx);
 
 const hoje = '2026-10-13';
 const ids = (lista) => Array.from(lista, (a) => a.id).join(',');
@@ -56,6 +57,6 @@ test('rotina com hora que vence hoje passa a atrasada depois da hora', () => {
   assert.equal(ctx.rotinaAtrasada(ctx.statusRotina({ ...pneu, hora: null }, hoje, '23:00')), false);
   assert.equal(ctx.rotinaAtrasada(ctx.statusRotina(pneu, hoje)), false);
   // Atrasada de dias continua atrasada, e a futura continua futura.
-  assert.equal(ctx.textoRotina(ctx.statusRotina({ ...pneu, ultima_execucao: '2026-10-08' }, hoje, '07:00')), 'Atrasada 2 dia(s)');
+  assert.equal(ctx.textoRotina(ctx.statusRotina({ ...pneu, ultima_execucao: '2026-10-08' }, hoje, '07:00')), 'Atrasada 2 dias');
   assert.equal(ctx.statusRotina({ ...pneu, ultima_execucao: '2026-10-12' }, hoje, '23:59').estado, 'futura');
 });
