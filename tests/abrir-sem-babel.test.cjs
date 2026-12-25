@@ -52,7 +52,7 @@ function abrir({ armazem = novoArmazem(), falha = () => false, fonte = 'const ve
   const raiz = { dataset: {}, children: [], innerHTML: '', querySelector: () => null };
   const outros = {};
   const janela = {
-    console, URL, TextEncoder, Response, crypto: webcrypto, clearTimeout,
+    console, URL, TextEncoder, TextDecoder, Response, crypto: webcrypto, clearTimeout,
     // O cão de guarda de 20 s não pode segurar o teste aberto: timers longos ficam só anotados.
     // A espera da cópia pronta (8 s) corre depressa, pelo mesmo motivo.
     setTimeout: (fn, ms) => (ms >= 20000 ? 0 : setTimeout(fn, Math.min(ms, 60))),
@@ -195,7 +195,11 @@ test('React não baixa: tela de socorro dizendo qual biblioteca faltou, mesmo co
 });
 
 // ===== A CÓPIA QUE JÁ VEM COMPILADA NA PUBLICAÇÃO (nova.compilado.js, 25/12/2026) =====
-const compiladoDe = (fonte) => `/*tb-fonte:${createHash('sha256').update(fonte, 'utf8').digest('hex')}*/\n/* pronto */${fonte}\n`;
+const compiladoDe = (fonte) => {
+  const linha = (total) => `/*tb-fonte:${createHash('sha256').update(fonte, 'utf8').digest('hex')}:${String(total).padStart(9, '0')}*/\n`;
+  const corpo = `/* pronto */${fonte}\n`;
+  return linha(linha(0).length + corpo.length) + corpo;
+};
 const responde = (texto, status = 200) => async () => new Response(texto, { status });
 
 test('versão nova com a cópia pronta na publicação: abre com ela, sem Babel, e guarda pra próxima', async () => {
@@ -218,6 +222,13 @@ test('cópia pronta de OUTRA versão nunca roda: compila o fonte desta página',
   await abriu(a);
   assert.equal(a.pediu('Babel'), 1);
   assert.deepEqual(a.injetados, ['/* compilado */const versao = 2;']);
+});
+
+test('cópia pronta que chegou cortada não roda nem fica guardada: compila o fonte', async () => {
+  const a = abrir({ servidor: responde(compiladoDe('const versao = 1;').slice(0, -5)) });
+  await abriu(a);
+  assert.equal(a.pediu('Babel'), 1);
+  assert.deepEqual(a.injetados, ['/* compilado */const versao = 1;']);
 });
 
 test('cópia pronta ausente, trocada por página de operadora, com erro de rede ou parada: compila como sempre', async () => {

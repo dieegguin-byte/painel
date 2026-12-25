@@ -70,6 +70,7 @@ jobs:
           tests/listas-em-partes.test.cjs
           tests/acertos-de-tela.test.cjs
           tests/caixa-um-numero.test.cjs
+          tests/de-onde-saiu.test.cjs
           tests/sw-documento.test.cjs
           tests/avisos-agua-calada.test.cjs
           tests/busca-acha.test.cjs

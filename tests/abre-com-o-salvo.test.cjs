@@ -19,7 +19,8 @@ const CHAVE_PUBLICA = 'sb_publishable_teste';
 function montar({ limite = Infinity, guardado = {} } = {}) {
   const caixa = new Map(Object.entries(guardado));
   const pedidos = [];
-  const relogio = { agora: 1000000 };
+  const relogio = { agora: 1000000, aoPassar: () => {} }; // a espera do toque anda neste relógio, sem demorar de verdade
+  const rede = { caiu: false };
   const ctx = vm.createContext({
     window: { localStorage: {
       getItem: (k) => (caixa.has(k) ? caixa.get(k) : null),
@@ -29,10 +30,15 @@ function montar({ limite = Infinity, guardado = {} } = {}) {
     STATUS_VIVOS: ['lead', 'orcamento', 'agendado', 'producao'],
     hojeISO: () => '2026-12-25', somarDias: () => '2026-08-27',
     Date: { now: () => relogio.agora }, URL, Response, Map, Object, JSON, String, Promise,
-    fetch: (alvo, opcoes) => { pedidos.push([String(alvo), (opcoes && opcoes.method) || 'GET']); return Promise.resolve(new Response('[]', { status: 200 })); },
+    setTimeout: (ok, ms) => { relogio.agora += ms; relogio.aoPassar(relogio.agora - 1000000); setImmediate(ok); },
+    fetch: (alvo, opcoes) => {
+      if (rede.caiu) return Promise.reject(new TypeError('Failed to fetch'));
+      pedidos.push([String(alvo), (opcoes && opcoes.method) || 'GET', relogio.agora - 1000000]);
+      return Promise.resolve(new Response('[]', { status: 200 }));
+    },
   });
-  vm.runInContext(source.slice(inicio, fim) + '\nthis.t = { lerCacheOffline, guardarCacheOffline, usuarioGuardado, fetchDoApp, travarSalvo, comClientes, TRAVA_DO_SALVO_MS, CACHE_OFFLINE };', ctx);
-  return { ...ctx.t, caixa, pedidos, relogio };
+  vm.runInContext(source.slice(inicio, fim) + '\nthis.t = { lerCacheOffline, guardarCacheOffline, usuarioGuardado, fetchDoApp, avisoDeFalha, travarSalvo, comClientes, TRAVA_DO_SALVO, TRAVA_DO_SALVO_MS, CACHE_OFFLINE };', ctx);
+  return { ...ctx.t, caixa, pedidos, relogio, rede };
 }
 const REST = 'https://projeto.supabase.co/rest/v1/';
 const comLogin = (extra) => ({ ...extra, headers: new Headers({ apikey: CHAVE_PUBLICA, Authorization: 'Bearer token-do-diego' }) });
@@ -57,13 +63,51 @@ test('sessão guardada no aparelho: vale mesmo vencida, não vale sem o token de
   assert.equal(montar({ guardado: { [chave]: 'lixo' } }).usuarioGuardado(), null);
 });
 
-test('com a cópia na tela nada é gravado: o pedido nem sai e volta com a frase do que fazer', async () => {
-  const t = montar(); t.travarSalvo('atualizando');
+test('sem sinal, com a cópia na tela, nada é gravado: o pedido nem sai e volta com a frase do que fazer', async () => {
+  const t = montar(); t.travarSalvo('sem-sinal');
   for (const method of ['POST', 'PATCH', 'DELETE']) {
     const r = await t.fetchDoApp(REST + 'agenda?id=eq.1', comLogin({ method }));
-    assert.equal(r.status, 409); assert.match((await r.json()).message, /ainda está atualizando/);
+    assert.equal(r.status, 409); assert.match((await r.json()).message, /sem sinal, nada foi gravado/);
   }
   assert.equal(t.pedidos.length, 0);
+});
+
+test('toque dado enquanto a cópia atualiza espera a carga entrar e grava; se ela falha, não grava nada', async () => {
+  const t = montar(); t.travarSalvo('atualizando');
+  t.relogio.aoPassar = (ms) => { if (ms >= 3000) t.travarSalvo(null); };
+  const toque = t.fetchDoApp(REST + 'agenda?id=eq.1', comLogin({ method: 'PATCH' }));
+  assert.equal(t.TRAVA_DO_SALVO.esperando, 1, 'a faixa sabe que tem um toque esperando');
+  assert.equal((await toque).status, 200); assert.equal(t.TRAVA_DO_SALVO.esperando, 0);
+  assert.equal(t.pedidos.length, 1); assert.ok(t.pedidos[0][2] >= 3000, 'o pedido só saiu depois da carga');
+  const f = montar(); f.travarSalvo('atualizando');
+  f.relogio.aoPassar = (ms) => { if (ms >= 3000) f.travarSalvo('sem-sinal'); };
+  const r = await f.fetchDoApp(REST + 'agenda?id=eq.1', comLogin({ method: 'PATCH' }));
+  assert.equal(r.status, 409); assert.match((await r.json()).message, /nada foi gravado/); assert.equal(f.pedidos.length, 0);
+  assert.equal(f.TRAVA_DO_SALVO.esperando, 0);
+});
+
+test('o sinal cai no meio do toque: a frase é em português e não diz que gravou nem que não gravou', async () => {
+  const t = montar(); t.rede.caiu = true;
+  const corpo = await (await t.fetchDoApp(REST + 'agenda?id=eq.1', comLogin({ method: 'PATCH' }))).json();
+  assert.equal(corpo.message, 'sem sinal agora. Quando voltar, confira e toque de novo.');
+  await assert.rejects(t.fetchDoApp(REST + 'agenda?select=*', comLogin()), /Failed to fetch/, 'leitura que falha continua falhando');
+});
+
+test('login que não renovou: a leitura volta como falta de sinal, nunca como lista vazia', async () => {
+  const guardado = { 'sb-projeto-auth-token': JSON.stringify({ refresh_token: 'r', user: { id: 'u1' } }) };
+  const t = montar({ guardado });
+  const r = await t.fetchDoApp(REST + 'agua?select=*', semLogin());
+  assert.equal(r.status, 401); assert.equal((await r.json()).code, ''); assert.equal(t.pedidos.length, 0);
+  const novo = montar();
+  assert.equal((await novo.fetchDoApp(REST + 'agua?select=*', semLogin())).status, 200, 'aparelho sem login guardado lê como antes');
+});
+
+test('o aviso de falha só fala em retomar quando alguma coisa foi gravada', () => {
+  const { avisoDeFalha } = montar();
+  assert.equal(avisoDeFalha({ code: 'TB_SALVO', message: 'sem sinal, nada foi gravado. Quando voltar, toque de novo.', nadaGravado: true }), 'Sem sinal, nada foi gravado. Quando voltar, toque de novo.');
+  assert.equal(avisoDeFalha({ code: '42501', message: 'permissão negada', nadaGravado: true }), 'Não gravou: permissão negada');
+  assert.equal(avisoDeFalha(new Error('caiu no passo 2')), 'A operação ficou visível para retomada: caiu no passo 2');
+  assert.equal(avisoDeFalha(new Error('caiu no passo 2'), 'A entrega ficou visível para retomada: '), 'A entrega ficou visível para retomada: caiu no passo 2');
 });
 
 test('leitura, login, arquivo, função e rpc passam com a cópia na tela', async () => {
@@ -78,8 +122,8 @@ test('leitura, login, arquivo, função e rpc passam com a cópia na tela', asyn
 
 test('a trava não prende o app: solta quando a carga entra e, no pior caso, em 20 segundos', async () => {
   const t = montar(); t.travarSalvo('atualizando');
-  t.relogio.agora += t.TRAVA_DO_SALVO_MS + 1;
   assert.equal((await t.fetchDoApp(REST + 'agenda', comLogin({ method: 'PATCH' }))).status, 200);
+  assert.ok(t.pedidos[0][2] > 20000 && t.pedidos[0][2] < 20500, 'esperou os 20 segundos, nem mais nem menos');
   t.travarSalvo('atualizando'); t.travarSalvo(null);
   assert.equal((await t.fetchDoApp(REST + 'agenda', comLogin({ method: 'PATCH' }))).status, 200);
 });

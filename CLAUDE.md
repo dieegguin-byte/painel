@@ -21,9 +21,10 @@ que são longos e explicam o porquê de cada decisão (não apague comentários 
 - Publicar = fazer merge na `main` (o Pages serve a `main`). **Só com o "V" do Diego** no projeto. PR que
   toca dado de cliente pediu palavra explícita dele (caso do PR 197).
 - O `nova.html` que está na `main` é o app que o celular baixa. Do lado dele vai o `nova.compilado.js` (desde
-  25/12/2026): o mesmo fonte já compilado, com o número (SHA-256) do fonte na primeira linha. Na primeira abertura
-  depois de publicar o celular usa essa cópia, se o número bate, e não baixa o Babel (8 a 14 s viraram 1 a 2 s no
-  celular de teste). Não bateu, faltou ou passou de 8 s: compila no aparelho, como antes.
+  25/12/2026): o mesmo fonte já compilado, com o número (SHA-256) do fonte e o tamanho na primeira linha. Na primeira
+  abertura depois de publicar o celular usa essa cópia, se o número bate, e não baixa o Babel (celular simulado: de 16 a
+  18 s pra 5,5 s em 4G fraco, de 10 a 11 s pra 2,3 s em 4G bom). Número diferente, arquivo cortado, 4 s sem chegar nada
+  ou ritmo que ainda pediria mais de 5 s: compila no aparelho, como antes (`doServidor`).
   **Mudou o `nova.html`? Rode `BAHIA_BABEL_PATH=<caminho>/babel.min.js node ferramentas/compilar.cjs` e mande os dois
   arquivos juntos** (`tests/nova-compila.test.cjs` reprova se ficarem diferentes). Conflito nesse arquivo no merge:
   gere de novo, nunca edite à mão. O compilado fica guardado no aparelho em Cache Storage (`tb-babel-v1`, chave =
@@ -108,8 +109,9 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      planejada, mural…), canal realtime `operacao-viva` (debounce 0,7 s → `loadAll({ deFora: true })`), abas.
      A última carga fica guardada em localStorage (`tb-novo-cache-offline`) e abre o app na hora, com a faixa
      `FaixaDoSalvo` dizendo a idade; a carga nova entra por cima (25/12/2026, `mostrarSalvo`). Enquanto a cópia está na
-     tela, `fetchDoApp` recusa gravação (`TRAVA_DO_SALVO`): gravação nova passa pelo cliente `db`, nunca por `fetch`
-     direto na API. Sem sinal o app abre com a cópia mesmo com a sessão vencida. Tela nova não afirma "nenhum…" antes
+     tela, `fetchDoApp` segura a gravação (`TRAVA_DO_SALVO`): espera a carga nova por até 20 s e grava em seguida (a faixa
+     diz que o toque foi pego); sem sinal, recusa com a frase do que fazer. Gravação nova passa pelo cliente `db`, nunca por
+     `fetch` direto na API. Sem sinal o app abre com a cópia mesmo com a sessão vencida. Tela nova não afirma "nenhum…" antes
      de `temDados`. O que fica no alto do Painel e tem leitura própria nasce do último valor guardado no aparelho (a água, `tb-agua-ultimo`): bloco
      que chega depois empurra a lista debaixo do dedo. `tests/abre-com-o-salvo.test.cjs`. `criarOrdemDeCargas` decide qual carga vale quando
      várias voltam fora de ordem (carga pedida antes do último toque do Diego não redesenha a tela);
@@ -120,6 +122,11 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      (`AlarmeCompromisso`), avisos da barra (`fecharAvisosDeCards`, `conferirAvisosNoServidor`).
      `perguntaDoFeito` é a regra única do que o Feito pergunta antes de gravar ("Pagou?" na conta ligada, quanto e
      de onde saiu na compra): botão novo de Feito passa por ela, nunca grava direto;
+   - dinheiro só vira pago dizendo a conta (25/12/2026): "Em caixa" soma só lançamento com conta, então pago sem conta some de
+     A pagar sem mexer no caixa e a Sobra sobe. Botão que paga ou recebe abre `<DeOndeSaiu>` e grava por `darBaixa` ou
+     `dadosDaForma`; o primeiro toque nunca grava. `financeiro.conta` só aceita `nubank_pj`, `nubank_pf`, `infinitepay`,
+     `dinheiro_pj`, `dinheiro_pessoal` ou nulo (`financeiro_conta_check`). Cartão é nulo com "pago no cartão" no texto, porque o
+     dinheiro só sai na fatura (`tests/de-onde-saiu.test.cjs`);
    - `proxima_acao` é diário (a anotação nova entra em cima, com `[dd/mm quem]`): lista e sugestão de mensagem usam
      `acaoDeAgora(texto)` com a classe `tres-linhas`; card e ficha usam `<AcaoComHistorico>`, que guarda as antigas atrás de
      "ver as N anotações". Texto comprido (obs, descrição) passa por `<TextoLongo>`. Nunca imprima `proxima_acao` crua

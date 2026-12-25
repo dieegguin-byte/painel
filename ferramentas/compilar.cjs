@@ -4,10 +4,10 @@
 //   BAHIA_BABEL_PATH=<caminho>/@babel/standalone/babel.min.js node ferramentas/compilar.cjs
 //
 // POR QUE EXISTE (25/12/2026): o app é um arquivo só, compilado pelo Babel no navegador uma vez por versão publicada.
-// Medido com freio de CPU de celular (5x), a primeira abertura depois de publicar levava 8 a 9 s antes de aparecer
-// qualquer coisa; as outras, 1 s. Com este arquivo na publicação, a primeira abertura fica igual às outras.
+// Medido num celular simulado (processador 5x mais lento), a primeira abertura depois de publicar levava 10 a 11 s em
+// 4G bom e 16 a 18 s em 4G fraco. Com este arquivo na publicação, ela cai pra 2,3 s e 5,5 s.
 //
-// NÃO É UM BUILD DO QUAL O APP DEPENDA. A primeira linha traz o SHA-256 do fonte que deu origem ao arquivo. O nova.html
+// NÃO É UM BUILD DO QUAL O APP DEPENDA. A primeira linha traz o SHA-256 do fonte que deu origem ao arquivo e o tamanho dele. O nova.html
 // só usa esta cópia se o número bater com o do fonte dele; se alguém publicar sem rodar isto, se o arquivo não chegar ou
 // vier de outra versão, o app compila no aparelho, como sempre foi. tests/nova-compila.test.cjs reprova o esquecimento.
 const fs = require('node:fs');
@@ -29,7 +29,10 @@ const hashDo = (texto) => createHash('sha256').update(texto, 'utf8').digest('hex
 // Os presets são os mesmos do montar(), no fim do nova.html. Sem comentários: cai de 341 pra 209 KB comprimidos.
 function compilar(fonte, Babel) {
   const codigo = Babel.transform(fonte, { presets: [['react', { runtime: 'classic' }], 'typescript'], filename: 'app.tsx', comments: false }).code;
-  return `/*tb-fonte:${hashDo(fonte)}*/\n${codigo}\n`;
+  // A 1ª linha tem sempre o mesmo comprimento (tamanho em 9 dígitos), pra o total poder contar com ela.
+  const linha = (total) => `/*tb-fonte:${hashDo(fonte)}:${String(total).padStart(9, '0')}*/\n`;
+  const corpo = `${codigo}\n`;
+  return linha(linha(0).length + corpo.length) + corpo;
 }
 
 module.exports = { fonteDoApp, hashDo, compilar };
