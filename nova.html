@@ -15342,6 +15342,22 @@ root.render(<Barreira><Home /></Barreira>);
     } catch (e) { /* aparelho sem espaço: segue sem cache, só mais devagar */ }
   }
 
+  // A CÓPIA QUE JÁ VEM COMPILADA (25/12/2026). Cada publicação obrigava o celular a compilar o app de novo na abertura
+  // seguinte: 8 a 9 s medidos com freio de CPU de celular, contra 1 s das outras aberturas. Agora a publicação leva junto
+  // o nova.compilado.js (gerado por ferramentas/compilar.cjs), e a primeira linha dele diz de qual fonte ele saiu.
+  // Só vale se o número bater com o do fonte desta página: arquivo ausente, velho, trocado por página de operadora ou
+  // demorando mais que ESPERA_COMPILADO_MS cai no caminho de sempre, compilando aqui. `no-cache` = pergunta ao servidor
+  // se mudou, em vez de aceitar por até 10 min a cópia da versão anterior.
+  const ESPERA_COMPILADO_MS = 8000;
+  async function doServidor(hash) {
+    try {
+      const pedido = fetch("./nova.compilado.js", { cache: "no-cache" }).then((resp) => (resp && resp.ok ? resp.text() : null));
+      const texto = await Promise.race([pedido, new Promise((ok) => setTimeout(() => ok(null), ESPERA_COMPILADO_MS))]);
+      pedido.catch(() => {}); // chegou tarde e com erro: já seguimos sem ele
+      return texto && texto.startsWith("/*tb-fonte:" + hash + "*/") ? texto : null;
+    } catch (e) { return null; }
+  }
+
   function injetar(codigo) {
     const script = document.createElement("script");
     script.textContent = codigo;
@@ -15354,16 +15370,19 @@ root.render(<Barreira><Home /></Barreira>);
     const bibliotecas = TB.carregarTudo();
     bibliotecas.catch(() => {}); // o erro é tratado em quem espera por ela logo abaixo; isto só cala o aviso do navegador
     const source = document.getElementById("app-source").textContent;
-    let chave = null;
-    try { chave = "/__tb-app-" + (await hashDo(source)) + ".js"; } catch (e) { chave = null; }
+    let chave = null, hash = null;
+    try { hash = await hashDo(source); chave = "/__tb-app-" + hash + ".js"; } catch (e) { chave = null; }
 
     if (chave) {
       const guardado = await doCache(chave);
       // ATALHO: mesmo fonte, mesmo resultado. Pula o Babel inteiro — nem baixa, nem executa.
       if (guardado) { await bibliotecas; injetar(guardado); return; }
+      // Versão nova neste aparelho: usa a cópia que a publicação já trouxe compilada, se for deste mesmo fonte.
+      const pronto = await doServidor(hash);
+      if (pronto) { await bibliotecas; injetar(pronto); guardarNoCache(chave, pronto); return; }
     }
 
-    // Versão nova (ou aparelho sem cache): aí sim o Babel entra, junto com as outras três.
+    // Sem cópia guardada nem cópia pronta deste fonte: aí sim o Babel entra, junto com as outras três.
     await Promise.all([bibliotecas, TB.carregarBabel()]);
     const output = Babel.transform(source, {
       presets: [["react", { runtime: "classic" }], "typescript"],

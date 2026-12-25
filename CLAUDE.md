@@ -20,9 +20,14 @@ que são longos e explicam o porquê de cada decisão (não apague comentários 
 
 - Publicar = fazer merge na `main` (o Pages serve a `main`). **Só com o "V" do Diego** no projeto. PR que
   toca dado de cliente pediu palavra explícita dele (caso do PR 197).
-- Não existe build: o `nova.html` que está na `main` é o que o celular baixa. O Babel compila uma vez por
-  versão e guarda em Cache Storage (`tb-babel-v1`, chave = SHA-256 do fonte); nada a fazer nisso. Desde 11/11/2026
-  o Babel só é baixado quando há o que compilar, e a troca de versão do `sw.js` não apaga esse cache.
+- O `nova.html` que está na `main` é o app que o celular baixa. Do lado dele vai o `nova.compilado.js` (desde
+  25/12/2026): o mesmo fonte já compilado, com o número (SHA-256) do fonte na primeira linha. Na primeira abertura
+  depois de publicar o celular usa essa cópia, se o número bate, e não baixa o Babel (8 a 14 s viraram 1 a 2 s no
+  celular de teste). Não bateu, faltou ou passou de 8 s: compila no aparelho, como antes.
+  **Mudou o `nova.html`? Rode `BAHIA_BABEL_PATH=<caminho>/babel.min.js node ferramentas/compilar.cjs` e mande os dois
+  arquivos juntos** (`tests/nova-compila.test.cjs` reprova se ficarem diferentes). Conflito nesse arquivo no merge:
+  gere de novo, nunca edite à mão. O compilado fica guardado no aparelho em Cache Storage (`tb-babel-v1`, chave =
+  SHA-256 do fonte), uma vez por versão, e a troca de versão do `sw.js` não apaga esse cache.
 - O `sw.js` pede o `nova.html` com `cache: 'no-cache'` (o servidor responde 304 quando não mudou; versão nova
   entra na mesma abertura). Com cópia boa guardada, a rede tem 4 s pra responder; passou disso o app abre com a
   cópia e a versão nova fica pra abertura seguinte.
@@ -121,8 +126,8 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      `ProfissionaisView`, `// ===== CONFIRMAÇÃO DE SERVIÇO` (PDF no aparelho), `ComprasView`,
      `ListaDeCompras`, `FuturoView`, `FornecedoresView`, `CustomersView`, `FichaModal`.
 4. `<script>` final (`montar()`): se a cópia compilada desta versão está no cache (chave = hash do fonte), injeta
-   e pronto, sem Babel; senão baixa o Babel, compila com `Babel.transform(presets: react classic + typescript)` e
-   guarda. Cão de guarda de 20 s (`telaDeSocorro`), registro do service worker.
+   e pronto, sem Babel; senão usa o `nova.compilado.js` do servidor, se for deste fonte (`doServidor`); senão baixa o
+   Babel, compila com `Babel.transform(presets: react classic + typescript)` e guarda. Cão de guarda de 20 s (`telaDeSocorro`), registro do service worker.
 
 Fluxo de hoje (desde 02/11/2026): o Diego fala só com a Toqi no WhatsApp; ela escreve no Mural
 (`PRA LANÇAR:` → `LANÇADO:`) e grava cards/fichas/serviços/histórico com o login dela. A Manu (rotina de hora

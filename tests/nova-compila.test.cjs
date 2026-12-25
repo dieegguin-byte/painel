@@ -27,3 +27,17 @@ test('o nova.html compila com os mesmos presets Babel da publicação e vira Jav
   assert.ok(saida && saida.length > 100000, 'Babel devolveu um resultado pequeno demais');
   new vm.Script(saida, { filename: 'app.js' }); // erro de sintaxe no resultado = tela preta no celular
 });
+
+// A CÓPIA COMPILADA QUE VAI NA PUBLICAÇÃO (25/12/2026): o nova.compilado.js tem que ser exatamente o que o Babel dá pra
+// este nova.html. Se este teste reprovar, o nova.html mudou e faltou rodar `node ferramentas/compilar.cjs`. O app abriria
+// do mesmo jeito (compilando no celular), só que 8 a 9 s mais devagar na primeira abertura.
+test('o nova.compilado.js é o deste nova.html', () => {
+  const { compilar, fonteDoApp } = require('../ferramentas/compilar.cjs');
+  const pronto = fs.readFileSync(path.join(__dirname, '..', 'nova.compilado.js'), 'utf8');
+  assert.equal(fonteDoApp(html), fonte, 'o gerador e este teste leem o mesmo pedaço do nova.html');
+  const certo = compilar(fonte, require(process.env.BAHIA_BABEL_PATH));
+  const linha = (t) => t.slice(0, t.indexOf('\n'));
+  assert.equal(linha(pronto), linha(certo), 'nova.compilado.js é de outra versão: rode node ferramentas/compilar.cjs');
+  assert.ok(pronto === certo, 'nova.compilado.js não é o que o Babel gera pra este fonte: rode node ferramentas/compilar.cjs');
+  new vm.Script(pronto, { filename: 'nova.compilado.js' });
+});
