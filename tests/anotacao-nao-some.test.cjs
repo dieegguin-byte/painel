@@ -133,6 +133,16 @@ test('falha de verdade continua presa aos dados do primeiro toque', async () => 
   assert.equal(t.servicos[0].proxima_acao, 'Entregue em 25/12/2026\n' + DIARIO, 'a retomada não empilha a mesma frase duas vezes');
 });
 
+test('a data do serviço entregue é o dia da entrega, e o prazo antigo fica no histórico', async () => {
+  const t = comServico({ prazo: '2026-12-10', materiais_necessarios: [] });
+  await processar(bancoDeMentira(t), entrega());
+  assert.equal(t.servicos[0].prazo, '2026-12-25');
+  assert.match(t.historico[0].detalhe, / · o prazo era 10\/12\/2026/);
+  const noDia = comServico({ prazo: '2026-12-25', materiais_necessarios: [] });
+  await processar(bancoDeMentira(noDia), entrega());
+  assert.doesNotMatch(noDia.historico[0].detalhe, /o prazo era/);
+});
+
 test('serviço sem anotação nenhuma continua sem próxima ação depois de entregue', async () => {
   const t = comServico({ proxima_acao: null, materiais_necessarios: [] });
   await processar(bancoDeMentira(t), entrega());

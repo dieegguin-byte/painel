@@ -3115,6 +3115,7 @@ const SELOS_COMPROMISSO = [
   [/checar (resposta|retorno|decis)|retomar|cobrar resposta|revisar desfecho/i, "↻ Retorno", ""],
   [/\bcompras?\b|pedido|madeireira|afibracom|fornecedor/i, "🛒 Compras", "compras"],
   [/visita|medida|medi[cç][aã]o/i, "⌖ Visita / medida", "visita"],
+  [/devolver|devolu[cç]/i, "➜ Devolução", "entrega"],
   [/entreg/i, "➜ Entrega", "entrega"],
   [/retirad|retirar|buscar/i, "⤺ Retirada", "entrega"],
   [/or[cç]amento|valor e prazo/i, "✎ Orçamento", "orcamento"],
@@ -4302,7 +4303,10 @@ async function aplicarEntregaConcluidaOperacional(db, eventoId, dados) {
   const valor = validarValorPositivo(dados.valor || servico.valor_orcamento, "valor do serviço");
   const dataReal = dados.data || hojeISO();
   const { data: atualizado, error } = await db.from("servicos").update({
-    status: "entregue", valor_orcamento: valor, atualizado_em: new Date().toISOString(),
+    // O `prazo` vira o dia da entrega (25/12/2026). A ficha escreve "entregue em" na frente dele, e mostrava o prazo
+    // antigo como se fosse a entrega, e é desse dia que a garantia conta.
+    // O prazo que estava vai pro histórico, aqui embaixo.
+    status: "entregue", valor_orcamento: valor, prazo: dataReal, atualizado_em: new Date().toISOString(),
     proxima_acao: servico.proxima_acao ? acaoPorCima("Entregue em " + dataReal.split("-").reverse().join("/"), servico.proxima_acao) : null,
   }).eq("id", servicoId).select("*").single();
   if (error) throw error;
@@ -4310,6 +4314,7 @@ async function aplicarEntregaConcluidaOperacional(db, eventoId, dados) {
   const historico = await registrarHistoricoDaOperacao(db, eventoId, "entrega", {
     o_que: "Serviço entregue", por: dados.por || "claude",
     detalhe: "Serviço #" + servicoId + (agenda ? " · agenda #" + agenda.id : "") + " · valor " + valor
+      + (servico.prazo && servico.prazo !== dataReal ? " · o prazo era " + servico.prazo.split("-").reverse().join("/") : "")
       + (materialNaEntrega.pendente ? " · ENTREGUE COM MATERIAL PENDENTE" + (dados.motivoOverrideMaterial ? ": " + String(dados.motivoOverrideMaterial).trim() : " (sem motivo informado)") : ""),
   });
   const { data: caixas, error: cxErr } = await db.from("caixa_entrada").select("id,conversa,processado").eq("processado", false);
@@ -6851,7 +6856,7 @@ function TriagePanel(props) {
             <button type="button" className="capacidade-item-head" onClick={() => { updateForm("responsavel", nome); setProfissionalAberto(aberto ? null : nome); }}>
               <span>{nome}</span><b>{lista.length} ativo{lista.length > 1 ? "s" : ""}</b><i>{aberto ? "▲" : "▼"}</i>
             </button>
-            {aberto && <div className="capacidade-item-corpo">{lista.map((s) => <div className="capacidade-servico" key={s.id}><strong>{s.clientes?.nome || "Cliente"}</strong><span>{s.titulo}</span><em>{statusLabel[s.status] || s.status}{s.prazo ? " · " + prazoComRotulo(s) : ""}</em></div>)}</div>}
+            {aberto && <div className="capacidade-item-corpo">{lista.map((s) => <div className="capacidade-servico" key={s.id}><strong>{s.clientes?.nome || "Cliente"}</strong><span>{s.titulo}</span><em>{statusLabel[s.status] || s.status}{prazoComRotulo(s) ? " · " + prazoComRotulo(s) : ""}</em></div>)}</div>}
           </div>; })}
         </div>}
         <label>Próxima ação*<input value={form.nextAction} onChange={(event) => updateForm("nextAction", event.target.value)} /></label>
@@ -12266,7 +12271,7 @@ function LeadsView({ services, appointments, agendaHistorico, inbox, search, set
       <span className="funil-titulo">{service.titulo}</span>
       <div className="funil-faixa">
         <b className={service.valor_orcamento ? "" : "sem-valor"}>{service.valor_orcamento ? money(service.valor_orcamento) : "sem valor"}</b>
-        {service.prazo && <time className={passou ? "passou" : ""}>{prazoComRotulo(service)}</time>}
+        {prazoComRotulo(service) && <time className={passou ? "passou" : ""}>{prazoComRotulo(service)}</time>}
         {nomeDoProfissional(service) && <span className="responsavel-badge">👤 {nomeDoProfissional(service)}</span>}
       </div>
       {fluxo.estado === "precisa_avancar" && <em className="fluxo-causa">⚠ {fluxo.causa}</em>}
@@ -14161,7 +14166,8 @@ function rotuloPrazo(status) {
   if (status === "entregue" || status === "pago") return "entregue em";
   return "retomar em";
 }
-function prazoComRotulo(s) { return s?.prazo ? `${rotuloPrazo(s.status)} ${compactDate(s.prazo)}` : ""; }
+// Serviço perdido não tem data pra mostrar: a ficha de quem desistiu dizia "retomar em 16 de nov." (25/12/2026).
+function prazoComRotulo(s) { return s?.prazo && s.status !== "perdido" ? `${rotuloPrazo(s.status)} ${compactDate(s.prazo)}` : ""; }
 function mesISO(data) { return (data || "").slice(0, 7); }
 function mesLabel(chave) {
   if (!chave) return "Sem data";
@@ -14838,7 +14844,7 @@ function ListaDeCompras({ services, db, demo, mode, notify, onChanged }) {
       return <div className={`compra-cliente${tudoComprado ? " tudo-comprado" : ""}`} key={s.id}>
         <div className="compra-cliente-head">
           <strong>{s.clientes?.nome || "Cliente"}</strong>
-          <span>{resumo}{s.prazo ? ` · ${prazoComRotulo(s)}` : ""}{s.loja_material ? ` · ${s.loja_material}` : ""}</span>
+          <span>{resumo}{prazoComRotulo(s) ? ` · ${prazoComRotulo(s)}` : ""}{s.loja_material ? ` · ${s.loja_material}` : ""}</span>
         </div>
         {FAIXAS_MATERIAL.filter((f) => (porFaixa[f.id] || []).length).map((f) => <React.Fragment key={f.id}>
           {/* O cabeçalho da faixa só nasce quando ela tem item — cliente com uma coisa só continua uma
@@ -15664,7 +15670,7 @@ function FichaModal({ db, demo, notify, clienteId, customers, services, forneced
           <div className="ficha-servico-topo"><strong>{s.titulo}</strong><em className={`status-pill st-${s.status}`}>{statusLabel[s.status] || s.status}</em></div>
           <div className="ficha-servico-faixa">
             {s.valor_orcamento ? <b>{money(s.valor_orcamento)}</b> : <b className="sem-valor">sem valor</b>}
-            {s.prazo && <time className={prazoPassou ? "passou" : ""}>{prazoPassou ? "⚠ " : ""}{prazoComRotulo(s)}</time>}
+            {prazoComRotulo(s) && <time className={prazoPassou ? "passou" : ""}>{prazoPassou ? "⚠ " : ""}{prazoComRotulo(s)}</time>}
             {nomeDoProfissional(s) && (editandoResp === s.id ? null : <button type="button" className="ficha-prof" onClick={() => { setEditandoResp(s.id); setRespDraft(nomeDoProfissional(s)); }}>👤 {nomeDoProfissional(s)}</button>)}
           </div>
           {s.proxima_acao && <p className={`ficha-proxima${prazoPassou ? " passou" : ""}`}><AcaoComHistorico texto={s.proxima_acao} prefixo="➜ " /></p>}
