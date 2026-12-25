@@ -150,3 +150,24 @@ test('o login recusado larga a cópia; a falta de sinal, não', () => {
   assert.match(boot, /evento === "SIGNED_OUT"\) largarSalvo\(\);/);
   assert.match(source, /createClient\(SUPABASE_URL, SUPABASE_KEY, \{ global: \{ fetch: fetchDoApp \} \}\)/);
 });
+
+test('a faixa da água nasce junto com a cópia: o último copo fica guardado no aparelho', () => {
+  const de = source.indexOf('const AGUA_GUARDADA'), ate = source.indexOf('function ContadorAgua(', de);
+  assert.ok(de > 0 && ate > de);
+  const caixa = new Map();
+  let cheio = false;
+  const ctx = vm.createContext({ Number, String, window: { localStorage: {
+    getItem: (k) => (caixa.has(k) ? caixa.get(k) : null),
+    setItem: (k, v) => { if (cheio) throw new Error('QuotaExceededError'); caixa.set(k, v); },
+  } } });
+  vm.runInContext(source.slice(de, ate) + '\nthis.t = { aguaGuardada, guardarAgua };', ctx);
+  assert.equal(ctx.t.aguaGuardada(), null, 'aparelho novo: a faixa espera o banco, como antes');
+  ctx.t.guardarAgua(1700000000000);
+  assert.equal(ctx.t.aguaGuardada(), 1700000000000);
+  cheio = true;
+  assert.doesNotThrow(() => ctx.t.guardarAgua(1700000009999), 'aparelho sem espaço não derruba o Painel');
+  assert.equal(ctx.t.aguaGuardada(), 1700000000000);
+  const card = source.slice(ate, source.indexOf('\nfunction ', ate + 10));
+  assert.match(card, /setUltima\(t\); setCarregou\(true\); guardarAgua\(t\);/, 'cada leitura do banco atualiza o guardado');
+  assert.match(card, /if \(emDia && !jaNaTela\.current\) return null;/, 'a que já está na tela não some sozinha');
+});

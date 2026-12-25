@@ -9140,9 +9140,17 @@ const AGUA_APARECE_MIN = 150, AGUA_VERMELHO_MIN = 180;
 // Um dia inteiro sem toque não é "sem beber há 550h": é copo que não foi anotado. O contador diz isso e a data (25/12/2026).
 const AGUA_SEM_ANOTAR_MIN = 24 * 60;
 function tempoSemAgua(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`; }
+// O ÚLTIMO COPO FICA GUARDADO NO APARELHO (25/12/2026). A cópia guardada põe o Painel na tela em uns 2 s, e a faixa da água
+// só vinha depois da leitura do banco, 1 a 2 s mais tarde: entrava por cima de tudo e a lista descia debaixo do dedo. Agora
+// ela já nasce no lugar, e a leitura só corrige o número. Se o copo foi anotado pelo aviso do celular com o app fechado, a
+// faixa que já está na tela troca o texto em vez de sumir: sumir sozinha também empurra a lista.
+const AGUA_GUARDADA = "tb-agua-ultimo";
+function aguaGuardada() { try { return Number(window.localStorage.getItem(AGUA_GUARDADA)) || null; } catch (e) { return null; } }
+function guardarAgua(quando) { try { if (quando) window.localStorage.setItem(AGUA_GUARDADA, String(quando)); } catch (e) { /* aparelho sem espaço: a faixa volta a esperar o banco */ } }
 function ContadorAgua({ db, demo, notify }) {
-  const [ultima, setUltima] = useState(() => demo ? Date.now() - 155 * 60000 : null);
-  const [carregou, setCarregou] = useState(demo);
+  const [ultima, setUltima] = useState(() => demo ? Date.now() - 155 * 60000 : aguaGuardada());
+  const [carregou, setCarregou] = useState(demo || ultima !== null);
+  const jaNaTela = React.useRef(ultima !== null && Date.now() - ultima >= AGUA_APARECE_MIN * 60000);
   const [gravando, setGravando] = useState(false);
   const [, setTique] = useState(0);
   useEffect(() => { const t = window.setInterval(() => setTique((n) => n + 1), 30000); return () => clearInterval(t); }, []);
@@ -9154,7 +9162,7 @@ function ContadorAgua({ db, demo, notify }) {
     const ler = () => db.from("agua").select("bebi_em").order("bebi_em", { ascending: false }).limit(1).then(({ data, error }) => {
       if (!vivo || error) return;
       const t = data && data[0] ? new Date(data[0].bebi_em).getTime() : null;
-      setUltima(t); setCarregou(true);
+      setUltima(t); setCarregou(true); guardarAgua(t);
       if (t) fecharAvisosResolvidos({ aguaMin: Math.floor((Date.now() - t) / 60000) });
     });
     ler();
@@ -9165,24 +9173,26 @@ function ContadorAgua({ db, demo, notify }) {
   }, [db, demo]);
   const bebi = async () => {
     setGravando(true);
-    const antes = ultima;
-    setUltima(Date.now()); vibrar(10);
+    const antes = ultima, estava = jaNaTela.current;
+    jaNaTela.current = false; setUltima(Date.now()); vibrar(10);
     try {
-      if (!demo) { const { error } = await db.from("agua").insert({}); if (error) throw error; }
+      if (!demo) { const { error } = await db.from("agua").insert({}); if (error) throw error; guardarAgua(Date.now()); }
       fecharAvisosResolvidos({ aguaMin: 0 });
       notify("💧 Boa! Contador zerado.", "ok");
-    } catch (e) { setUltima(antes); notify("Erro: " + e.message, "error"); } finally { setGravando(false); }
+    } catch (e) { jaNaTela.current = estava; setUltima(antes); notify("Erro: " + e.message, "error"); } finally { setGravando(false); }
   };
   if (!carregou) return null;
   const min = ultima ? Math.max(0, Math.floor((Date.now() - ultima) / 60000)) : null;
-  if (min !== null && min < AGUA_APARECE_MIN) return null;
+  const emDia = min !== null && min < AGUA_APARECE_MIN;
+  if (emDia && !jaNaTela.current) return null;
   const semAnotar = min !== null && min >= AGUA_SEM_ANOTAR_MIN;
-  const cor = !semAnotar && (min === null || min >= AGUA_VERMELHO_MIN) ? "vermelho" : "amarelo";
+  const cor = emDia ? "" : !semAnotar && (min === null || min >= AGUA_VERMELHO_MIN) ? "vermelho" : "amarelo";
+  const horaDoUltimo = ultima ? new Date(ultima).toTimeString().slice(0, 5) : "";
   const diaDoUltimo = semAnotar ? new Date(ultima).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "";
   return <section className={`contador-agua${cor ? " " + cor : ""}`}>
     <div className="agua-txt">
-      <b>💧 {min === null ? "Sem registro de água ainda" : semAnotar ? `Nenhum copo anotado desde ${diaDoUltimo}` : `Sem beber água há ${tempoSemAgua(min)}`}</b>
-      <small>{min === null ? "Toque em Bebi quando beber" : semAnotar ? "Toque em Bebi no próximo copo\u00a0· meta: a cada 3h" : `Último copo às ${new Date(ultima).toTimeString().slice(0, 5)}\u00a0· meta: a cada 3h`}</small>
+      <b>💧 {min === null ? "Sem registro de água ainda" : emDia ? `Último copo às ${horaDoUltimo}` : semAnotar ? `Nenhum copo anotado desde ${diaDoUltimo}` : `Sem beber água há ${tempoSemAgua(min)}`}</b>
+      <small>{min === null ? "Toque em Bebi quando beber" : emDia ? "Em dia\u00a0· meta: a cada 3h" : semAnotar ? "Toque em Bebi no próximo copo\u00a0· meta: a cada 3h" : `Último copo às ${horaDoUltimo}\u00a0· meta: a cada 3h`}</small>
     </div>
     <button type="button" disabled={gravando} onClick={bebi}>{gravando ? "…" : "Bebi"}</button>
   </section>;

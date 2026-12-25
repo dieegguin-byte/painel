@@ -110,7 +110,8 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      `FaixaDoSalvo` dizendo a idade; a carga nova entra por cima (25/12/2026, `mostrarSalvo`). Enquanto a cópia está na
      tela, `fetchDoApp` recusa gravação (`TRAVA_DO_SALVO`): gravação nova passa pelo cliente `db`, nunca por `fetch`
      direto na API. Sem sinal o app abre com a cópia mesmo com a sessão vencida. Tela nova não afirma "nenhum…" antes
-     de `temDados`. `tests/abre-com-o-salvo.test.cjs`. `criarOrdemDeCargas` decide qual carga vale quando
+     de `temDados`. O que fica no alto do Painel e tem leitura própria nasce do último valor guardado no aparelho (a água, `tb-agua-ultimo`): bloco
+     que chega depois empurra a lista debaixo do dedo. `tests/abre-com-o-salvo.test.cjs`. `criarOrdemDeCargas` decide qual carga vale quando
      várias voltam fora de ordem (carga pedida antes do último toque do Diego não redesenha a tela);
    - cards da agenda: `useRecadosAgenda` (Feito/Cancelar/recado/Remarcar/Adiar 1h, Desfazer),
      `AcoesDoCompromisso` (botões do card), `CompromissoCard`, `FocoDoCard`/`FocoGlobal`, alarme
