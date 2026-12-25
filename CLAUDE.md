@@ -37,6 +37,8 @@ que são longos e explicam o porquê de cada decisão (não apague comentários 
   nenhum: endereço diferente do do app troca o service worker e o app recarrega duas vezes (a aba Estoque não ficava
   aberta, 13/10 a 11/11/2026). Página nova no mesmo site: não registre outro `?v=`. O `?v=` do `estoque.html` anda
   junto com o do `nova.html` (`tests/avisos-agua-calada.test.cjs` confere).
+- `fonts/*.woff2` e `tema/*.webp` saem primeiro da cópia do aparelho (`sw.js` v31): sinal fraco não deixa o tema sem letra nem
+  sem pano. Trocou um desses arquivos sem mudar o nome? Suba `VERSAO`, senão o celular continua com o velho.
 - Link de aviso e atalho do ícone abrem `./nova.html?ir=...`. O `sw.js` guarda e procura a página pelo endereço sem o
   `?...` (uma cópia só, que serve pra qualquer link e abre sem sinal). O app continua lendo `location.search`.
 - Aviso do celular: a função `push-enviar` decide quando o aviso sai e o `sw.js` decide se apita. A água sai de hora
@@ -96,6 +98,10 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
    ela for marrom ou cobre, o valor azul ou dourado no bloco do tema. Fonte: `var(--fonte-titulo)` / `var(--fonte-texto)`
    (no tema da marca viram Bricolage Grotesque e Manrope, de `fonts/`). O `estoque.html` (iframe da aba Estoque) tem o
    mesmo script e um bloco `html[data-tema="marca"]` próprio: cor nova lá entra nos dois. `tests/tema.test.cjs` confere.
+   O terceiro tema é o "veludo e linho" (25/12/2026, `html[data-tema="veludo"]`, bloco no fim do `<style>`; imagens em
+   `tema/veludo/`, receitas em `docs/tema-veludo.md`): nele **toda** cor nova precisa do valor do linho (letra escura, fundo
+   claro), porque é o único tema claro. A raiz vale pro linho; o que fica direto no fundo de veludo troca as variáveis de base
+   pra letra clara. Card novo: a classe dele entra na lista do bloco "no linho". A lista dos temas é `TEMAS` (menu "⋯").
 2. `<script>` de boot: `TB.carregarTudo` (supabase, React, ReactDOM) e `TB.carregarBabel` (só quando o `montar()`
    vai compilar). Três tentativas por biblioteca: jsdelivr, jsdelivr furando o cache, unpkg.
 3. `<script type="text/plain" id="app-source">`: o app. Dentro dele, nesta ordem:

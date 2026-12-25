@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f0d0c">
-<script>(function(){function t(){var m=false;try{m=localStorage.getItem("tb-tema")==="marca"}catch(e){}var d=document.documentElement,c=document.querySelector('meta[name="theme-color"]');if(m)d.setAttribute("data-tema","marca");else d.removeAttribute("data-tema");if(c)c.setAttribute("content",m?"#06121f":"#0f0d0c")}t();addEventListener("storage",function(e){if(e.key==="tb-tema")t()})})()</script>
+<script>(function(){function t(){var m="";try{m=localStorage.getItem("tb-tema")}catch(e){}var d=document.documentElement,c=document.querySelector('meta[name="theme-color"]'),b=m==="marca"?"#06121f":m==="veludo"?"#041a22":"";if(b)d.setAttribute("data-tema",m);else d.removeAttribute("data-tema");if(c)c.setAttribute("content",b||"#0f0d0c")}t();addEventListener("storage",function(e){if(e.key==="tb-tema")t()})})()</script>
 <title>Estoque — Operação Bahia</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -41,6 +41,50 @@ html[data-tema="marca"] .notice.info{background:#122e4e;border:1px solid #465668
 html[data-tema="marca"] .modal{background:#000000bb}
 html[data-tema="marca"] .modal-box{background:#0c1621}
 html[data-tema="marca"] .modal-box h2{font:500 22px "Bricolage Grotesque",Georgia,serif}
+/* TEMA VELUDO E LINHO (25/12/2026): o mesmo do nova.html (as regras estão lá e em docs/tema-veludo.md). Dentro do app o fundo
+   daqui fica transparente e quem aparece é o veludo da tela; aberta sozinha, a página põe o veludo dela. */
+@font-face{font-family:Besley;font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/besley-latin.woff2) format("woff2")}
+@font-face{font-family:"Libre Franklin";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/libre-franklin-latin.woff2) format("woff2")}
+html[data-tema="veludo"]{color-scheme:light;--bg:#07202a;--surface:#f1ebdf;--surface2:#eae3d5;--surface3:#d9d0bd;--line:#17232a29;--line2:#17232a59;--text:#17232a;--muted:#445257;--dim:#4b595d;--orange:#175a69;--orange2:#0f4e5c;--green:#1b6340;--red:#a3261b;--yellow:#74500a;--shadow:0 14px 34px -8px #02101688,0 2px 5px #02101655;--linho:url(tema/veludo/linho.webp);--veludo:url(tema/veludo/veludo.webp);--costura:url(tema/veludo/costura.webp)}
+html[data-tema="veludo"],html[data-tema="veludo"] body{font-family:"Libre Franklin",ui-sans-serif,system-ui,sans-serif}
+html[data-tema="veludo"] .shell{background:#07202a var(--veludo) 50% 0/384px}
+html[data-tema="veludo"].embutido,html[data-tema="veludo"].embutido :is(body,.shell){background:none}
+html[data-tema="veludo"].embutido .top{display:none}
+html[data-tema="veludo"].embutido .main{padding:2px 2px 100px}
+html[data-tema="veludo"].embutido .head :is(.kicker,h1){display:none}
+html[data-tema="veludo"] :is(.top,.head,.main>.loading){--text:#f8f2e4;--muted:#c6d2cf;--dim:#aebfbe;--orange2:#e6dfd0;color:var(--text)}
+html[data-tema="veludo"] .top{background:url(tema/veludo/tachas.webp) 50% 100%/88px 14px repeat-x,linear-gradient(100deg,#04141ab3 6%,#04141a80 72%,#04141a59),url(tema/veludo/capitone.webp) 50% 30%/240px 141px;border:0;backdrop-filter:none;padding-bottom:26px;box-shadow:0 10px 14px -6px #020d12}
+html[data-tema="veludo"] .seal{border-radius:50%;background:url(tema/veludo/selo.webp) 50%/100% 100% no-repeat,#175a69;color:#fdf6e4;font:600 14px Besley,Georgia,serif;text-shadow:0 1px 2px #0009}
+html[data-tema="veludo"] .back{background:#e5dfd2;border:0;color:#17232a}
+html[data-tema="veludo"] :is(.head h1,.card h2,.card h3,.modal-box h2){font-family:Besley,Georgia,serif;font-weight:600;letter-spacing:-.01em;line-height:1.2}
+html[data-tema="veludo"] .head h1{color:#f8f1e0;text-shadow:0 1px 0 #0007,0 2px 6px #000a}
+html[data-tema="veludo"] :is(.card,.metric){background:#e5dfd2 var(--linho) 0 0/96px;border:1px solid transparent;border-image:var(--costura) 63/21px/0 round;border-radius:9px;box-shadow:0 1px 1px #02101699,0 9px 16px -8px #021016d9}
+html[data-tema="veludo"] .metric{padding:15px}
+html[data-tema="veludo"] .metric.red b{color:#a3261b}html[data-tema="veludo"] .metric.yellow b{color:#74500a}html[data-tema="veludo"] .metric.green b{color:#1b6340}
+html[data-tema="veludo"] .btn{border-radius:9px}
+html[data-tema="veludo"] .btn.primary{background:linear-gradient(#1d6675,#124955);color:#fdfaf2;border-color:#0c3843;box-shadow:inset 0 1px 0 #ffffff30,0 2px 4px #0210164d}
+html[data-tema="veludo"] .head .btn.primary{background:linear-gradient(#f0c23c,#d9a21f);color:#17232a;border-color:#a9782a}
+html[data-tema="veludo"] .head .btn.ghost{background:#0a2a34;color:#f4efe4;border-color:#ffffff59}
+html[data-tema="veludo"] .btn.secondary{background:#f4efe4;color:#0f4e5c;border-color:#175a6980}
+html[data-tema="veludo"] .btn.ghost{background:#f4efe4;color:#2a383e;border-color:#17232a45}
+html[data-tema="veludo"] .btn:disabled{opacity:1;background:#d3ccbb;color:#4c595d;border-color:#17232a2e;box-shadow:none}
+html[data-tema="veludo"] :is(.search,.form input,.form select,.form textarea){background:#fdfaf2}
+html[data-tema="veludo"] .form input:disabled{background:#e4dccb;color:#445257}
+html[data-tema="veludo"] :is(.search,.form input,.form textarea)::placeholder{color:#5b696d;opacity:1}
+html[data-tema="veludo"] .stock-row:hover{background:#175a6914}
+html[data-tema="veludo"] .qty span{border-color:currentColor}
+html[data-tema="veludo"] .status-OK{color:#1b6340;background:#d2e2cf}html[data-tema="veludo"] :is(.status-REPOR,.status-ZERADO_REPOR_URGENTE){color:#a3261b;background:#f1d5cb}html[data-tema="veludo"] .status-MINIMO_NAO_DEFINIDO{color:#74500a;background:#f1e2b6}
+html[data-tema="veludo"] .result{background:#f4efe4}html[data-tema="veludo"] .result.ok{border-color:#1f7a4c;background:#d2e2cf}html[data-tema="veludo"] .result.warn{border-color:#a26c0c;background:#f1e2b6}html[data-tema="veludo"] .result.danger{border-color:#b3342a;background:#f1d5cb}
+html[data-tema="veludo"] .notice{color:#fdfaf2;font-weight:600;border-radius:9px}html[data-tema="veludo"] .notice.ok{background:#15573a;border-color:#2c8557}html[data-tema="veludo"] .notice.error{background:#98281f;border-color:#c9574b}html[data-tema="veludo"] .notice.info{background:#0c3b48;border-color:#a9782a}
+html[data-tema="veludo"] .modal{background:#020d12b8}
+html[data-tema="veludo"] .modal-box{background:#e6e0d2 var(--linho) 0 0/96px}
+/* as letras daqui iam até 8 px; no linho, ao sol, a menor é 13 */
+html[data-tema="veludo"] :is(.kicker,.head p,.metric span,.metric small,.stock-row small,.qty span,.empty span,.form label,.hint,.result b,.result span,.movement strong,.movement span,.movement time,.movement b,.notice,.btn,.back,.brand span){font-size:13px}
+html[data-tema="veludo"] :is(.search,.form input,.form select,.form textarea,.stock-row strong){font-size:15px}
+html[data-tema="veludo"] :is(.kicker,.metric span,.form label){letter-spacing:.2px}
+html[data-tema="veludo"] .form label{text-transform:none;font-size:14px}
+html[data-tema="veludo"] .qty b{font-variant-numeric:tabular-nums}
+/* FIM DO TEMA VELUDO E LINHO */
 </style>
 </head>
 <body>
@@ -88,7 +132,7 @@ window.addEventListener('load',()=>loadAll(false));
 // De 13/10 a 11/11/2026 ela registrava SEMPRE, com outro endereço (?v=17 contra o ?v= do app). Endereço diferente
 // é service worker novo: ele assumia, o app (que recarrega quando o service worker muda) reiniciava, registrava o
 // dele de volta e reiniciava de novo. A aba Estoque aparecia um instante e o app voltava pro Painel, sempre.
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.getRegistration().then((r)=>r||navigator.serviceWorker.register('./sw.js?v=24')).catch(()=>{}));
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.getRegistration().then((r)=>r||navigator.serviceWorker.register('./sw.js?v=25')).catch(()=>{}));
 </script>
 </body>
 </html>

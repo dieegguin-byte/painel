@@ -198,6 +198,22 @@ test('arquivo que não é documento (ícone): pedido comum, sem no-cache e sem o
   assert.deepEqual(await jaVeio(ev.resposta), { status: 200, texto: 'ICONE DO SERVIDOR' });
 });
 
+test('letra e pano do tema: a cópia do aparelho sai na hora, e a rede só entra na primeira vez', async () => {
+  for (const arquivo of ['tema/veludo/linho.webp', 'fonts/besley-latin.woff2']) {
+    const guardado = ligar({ armazem: novoArmazem({ [VERSAO]: { [SITE + arquivo]: boa('GUARDADO') } }), rede: () => new Promise(() => {}) });
+    assert.equal(await (await guardado.pedir(arquivo).resposta).text(), 'GUARDADO', arquivo);
+    assert.equal(guardado.idas.length, 0, 'com cópia, nem pergunta pra rede (sinal que aceita e não responde prendia o app sem letra)');
+    const novo = ligar({ rede: () => boa('BAIXOU') });
+    const ev = novo.pedir(arquivo);
+    assert.equal(await (await ev.resposta).text(), 'BAIXOU');
+    await Promise.all(ev.esperas); await respiro();
+    assert.equal(await guardada(novo.armazem, arquivo), 'BAIXOU', 'fica guardado pra próxima');
+  }
+  const fora = ligar({ rede: () => new Response('nada', { status: 404 }) });
+  const ev = fora.pedir('tema/veludo/linho.webp'); await ev.resposta; await Promise.all(ev.esperas); await respiro();
+  assert.equal(await guardada(fora.armazem, 'tema/veludo/linho.webp'), null, 'erro do servidor não fica guardado');
+});
+
 test('pedido pro banco (outra origem): o service worker não toca', () => {
   const sw = ligar({ rede: () => { throw new Error('não era pra buscar'); } });
   const ev = { request: new PedidoFalso('https://banco.exemplo.test/rest/v1/agenda?select=*'), respondWith() { this.respondeu = true; }, waitUntil() {} };
