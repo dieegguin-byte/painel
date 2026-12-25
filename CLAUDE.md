@@ -96,6 +96,10 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
    ela for marrom ou cobre, o valor azul ou dourado no bloco do tema. Fonte: `var(--fonte-titulo)` / `var(--fonte-texto)`
    (no tema da marca viram Bricolage Grotesque e Manrope, de `fonts/`). O `estoque.html` (iframe da aba Estoque) tem o
    mesmo script e um bloco `html[data-tema="marca"]` próprio: cor nova lá entra nos dois. `tests/tema.test.cjs` confere.
+   O terceiro tema é o "veludo e linho" (25/12/2026, `html[data-tema="veludo"]`, bloco no fim do `<style>`; imagens em
+   `tema/veludo/`, receitas em `docs/tema-veludo.md`): nele **toda** cor nova precisa do valor do linho (letra escura, fundo
+   claro), porque é o único tema claro. A raiz vale pro linho; o que fica direto no fundo de veludo troca as variáveis de base
+   pra letra clara. Card novo: a classe dele entra na lista do bloco "no linho". A lista dos temas é `TEMAS` (menu "⋯").
 2. `<script>` de boot: `TB.carregarTudo` (supabase, React, ReactDOM) e `TB.carregarBabel` (só quando o `montar()`
    vai compilar). Três tentativas por biblioteca: jsdelivr, jsdelivr furando o cache, unpkg.
 3. `<script type="text/plain" id="app-source">`: o app. Dentro dele, nesta ordem:

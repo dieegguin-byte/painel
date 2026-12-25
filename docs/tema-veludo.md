@@ -1,0 +1,46 @@
+# Tema "Veludo e linho"
+
+Terceiro tema do app (25/12/2026, pedido do Diego: "Faz outro Tema no meu app No Máximo para ver"). Escolhe no menu "⋯",
+ao lado do marrom e do azul e dourado, que não mudaram. É o único tema claro: os cards são de linho cru, com letra escura,
+pra ler no sol; o fundo é veludo petróleo, com capitonê e tachas de latão no alto.
+
+## As regras do desenho
+
+- **Vermelho só em atraso.** A linha da costura do card fica vermelha (`--costura`), o selo fica vermelho e a tira da beira
+  esquerda (`--tira`) também. Fora disso, nada é vermelho (o aviso de "não salvou" é a exceção).
+- **Fita métrica amarela só em hora e contagem**: a caixa da hora, os números do menu, a régua do card de hoje e a faixa do
+  alarme.
+- **Petróleo cheio é botão de ação.** Escolha (filtro, aba) vira etiqueta de linho em cima do veludo.
+- Card dentro de card não leva costura de novo: vira algodão liso, senão a tela enche de linha.
+- WhatsApp continua no verde de sempre (`#147a40`) e Remoto no tom água.
+- Nada de desfoque, filtro ou animação sem fim: o tema não pode deixar o app mais lento que os outros.
+
+## Como as cores funcionam
+
+O bloco `html[data-tema="veludo"]{…}` da raiz tem o valor de **todas** as `--c-<hex>` do app no linho. Depois vêm dois blocos:
+
+1. "no veludo": `.workspace`, listas que abrem por cima, menu de baixo, barra do computador. Troca só as variáveis de base
+   (`--text`, `--muted`, `--line`…) pra letra clara.
+2. "no linho": cada tipo de card (e campo de digitar) devolve a letra escura.
+
+Card novo que fique direto no veludo: ponha a classe dele na lista do bloco 2 e, se for um retalho costurado, na regra
+"retalho de linho com pesponto". Cor nova no app: ponha o valor do linho no bloco da raiz (`tests/tema.test.cjs` cobra).
+
+## As imagens (`tema/veludo/`, 99 KB ao todo; só baixam neste tema)
+
+| Arquivo | O que é | Tamanho na tela |
+| --- | --- | --- |
+| `capitone.webp` | capitonê de losango, 2 repetições, emenda sem costura | 240 × 141 px, `repeat-x` |
+| `tachas.webp` | fileira de 8 tachas de latão com sombra | 88 × 14 px, `repeat-x` |
+| `veludo.webp` | veludo liso com pelo e marca de mão | 384 px |
+| `linho.webp` | trama de linho cru | 96 px |
+| `costura.webp`, `costura-vermelha.webp` | bainha com pesponto, fatiada em 9 | `border-image` 63 / 21 px, `round` |
+| `selo.webp` | relevo de botão forrado (cinza transparente; a cor vem de baixo) | 100% da caixa |
+
+O capitonê, as tachas, o botão e a costura foram modelados e renderizados em 3D (Blender 4.2 pelo Python, Cycles, 4 núcleos,
+segundos por peça): pano puxado pelos botões com as pregas entre eles, linha de verdade entrando e saindo do tecido, luz de
+um lado só. O veludo e o linho saem de conta (ruído orientado pro pelo; fios de trama e urdume com grossura irregular).
+Todas são feitas em cinza ou neutro e pintadas no fim, então trocar a cor do veludo é rodar só a pintura de novo.
+Os programas ficam fora daqui, na pasta do projeto (`app/tema-veludo/3d/` e `app/tema-veludo/fonte/`).
+
+Letras: Besley (títulos) e Libre Franklin (texto), as duas livres (OFL), em `fonts/`.
