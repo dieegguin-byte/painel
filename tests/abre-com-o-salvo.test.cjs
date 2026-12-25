@@ -171,3 +171,31 @@ test('a faixa da água nasce junto com a cópia: o último copo fica guardado no
   assert.match(card, /setUltima\(t\); setCarregou\(true\); guardarAgua\(t\);/, 'cada leitura do banco atualiza o guardado');
   assert.match(card, /if \(emDia && !jaNaTela\.current\) return null;/, 'a que já está na tela não some sozinha');
 });
+
+test('na abertura, o bloco que nasce dentro da tela aparece direto; o de baixo e o que vem depois do toque seguem a cascata', () => {
+  const de = source.indexOf('// CASCATA AO ROLAR'), ate = source.indexOf('// INCLINAÇÃO 3D', de);
+  assert.ok(de > 0 && ate > de);
+  const bloco = (top) => {
+    const classes = new Set();
+    return { nodeType: 1, classes, style: { setProperty() {} }, classList: { add: (c) => classes.add(c) }, getBoundingClientRect: () => ({ top }) };
+  };
+  const painel = (blocos) => ({ nodeType: 1, closest() { return this; }, querySelectorAll: () => blocos });
+  const escuta = {}; let chegou;
+  const ctx = vm.createContext({
+    semMovimento: () => false, setTimeout: () => 0, clearTimeout() {},
+    IntersectionObserver: class { observe() {} unobserve() {} },
+    MutationObserver: class { constructor(f) { chegou = (no) => f([{ addedNodes: [no] }]); } observe() {} },
+    document: { body: {}, addEventListener: (ev, f) => { escuta[ev] = f; }, querySelectorAll: () => [] },
+  });
+  ctx.window = ctx; ctx.innerHeight = 800;
+  vm.runInContext(source.slice(de, ate), ctx);
+  const abertura = [bloco(100), bloco(640), bloco(1500)];
+  chegou(painel(abertura));
+  assert.deepEqual(abertura.map((b) => b.classes.has('revela')), [false, false, true]);
+  chegou(painel(abertura));
+  assert.deepEqual(abertura.map((b) => b.classes.has('revela')), [false, false, true], 'bloco que já apareceu não é escondido de novo');
+  escuta.pointerdown();
+  const depois = [bloco(100)];
+  chegou(painel(depois));
+  assert.equal(depois[0].classes.has('revela'), true);
+});

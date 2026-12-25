@@ -1592,6 +1592,11 @@ function comemorar() {
   // no meio de uma animação, podia não disparar. Duas travas agora:
   //   1. cada bloco é escondido UMA vez só (WeakSet): bloco que já apareceu nunca mais é escondido;
   //   2. rede de segurança: bloco escondido há mais de 1,2 s aparece de qualquer jeito, observador ou não.
+  // NA ABERTURA, SEM CASCATA NO QUE JÁ ESTÁ NA TELA (25/12/2026): um bloco esperando o outro, a primeira tela só ficava inteira
+  // quase 1 s depois de os dados estarem prontos. Até o primeiro toque ou a primeira rolagem, o bloco que nasce dentro da tela
+  // aparece direto. O que está mais embaixo, e tudo dali em diante, continua com a cascata de sempre.
+  let abrindo = true;
+  ["pointerdown", "scroll"].forEach((ev) => document.addEventListener(ev, () => { abrindo = false; }, { once: true, passive: true, capture: true }));
   const jaVistos = new WeakSet();
   const mostrar = (el) => { if (jaVistos.has(el)) return; jaVistos.add(el); io.unobserve(el); el.classList.add("visto"); };
   const io = new IntersectionObserver((lista) => {
@@ -1603,8 +1608,10 @@ function comemorar() {
     }
   }, { threshold: 0.06 });
   const olhar = (painel) => {
-    painel.querySelectorAll(":scope > *:not(.metric-grid):not(.funil-filtros):not(.revela)").forEach((el) => {
-      if (jaVistos.has(el)) return;
+    const novos = [...painel.querySelectorAll(":scope > *:not(.metric-grid):not(.funil-filtros):not(.revela)")].filter((el) => !jaVistos.has(el));
+    const naTela = new Set(abrindo ? novos.filter((el) => el.getBoundingClientRect().top < window.innerHeight) : []);
+    novos.forEach((el) => {
+      if (naTela.has(el)) { jaVistos.add(el); return; }
       el.classList.add("revela"); io.observe(el);
       setTimeout(() => { if (!jaVistos.has(el)) { el.style.setProperty("--atraso", "0ms"); mostrar(el); } }, 1200);
     });
