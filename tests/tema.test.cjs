@@ -133,3 +133,17 @@ test('veludo e linho: toda aba do menu tem o desenho dela', () => {
   assert.ok(abas.length >= 12, 'lista de abas mudou de lugar');
   for (const id of [...abas, 'mais']) assert.ok(css.includes(`html[data-tema="veludo"] [data-aba="${id}"]{--ico:url(`), `aba ${id} sem desenho`);
 });
+
+test('trocar de tema: desenrola onde dá, troca na hora onde não dá', () => {
+  const fonte = source.match(/function desenrolar\(trocar\) \{[\s\S]*?\n\}/)[0];
+  const rodar = (comRecurso, animacaoDesligada) => {
+    const passos = [];
+    const documento = comRecurso ? { startViewTransition: (g) => { passos.push('pano'); g(); return { ready: Promise.reject(new Error('tela apagada')) }; } } : {};
+    const desenrolar = new Function('document', 'window', 'ReactDOM', `${fonte}; return desenrolar;`)(documento, { matchMedia: () => ({ matches: animacaoDesligada }) }, { flushSync: (g) => { passos.push('junto'); g(); } });
+    desenrolar(() => passos.push('trocou'));
+    return passos;
+  };
+  assert.deepEqual(rodar(false, false), ['trocou']);
+  assert.deepEqual(rodar(true, true), ['trocou']);
+  assert.deepEqual(rodar(true, false), ['pano', 'junto', 'trocou'], 'a tela nova tem de estar pronta antes de o pano descer');
+});

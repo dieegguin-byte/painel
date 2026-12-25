@@ -26,6 +26,9 @@ O bloco `html[data-tema="veludo"]{…}` da raiz tem o valor de **todas** as `--c
 Card novo que fique direto no veludo: ponha a classe dele na lista do bloco 2 e, se for um retalho costurado, na regra
 "retalho de linho com pesponto". Cor nova no app: ponha o valor do linho no bloco da raiz (`tests/tema.test.cjs` cobra).
 
+A troca de tema no menu "⋯" desce o tema novo por cima do outro, como pano desenrolando (`desenrolar`, com
+`document.startViewTransition`). Vale pros três temas. Onde não existe, ou com animação desligada no celular, troca na hora.
+
 ## As imagens (`tema/veludo/`, 99 KB ao todo; só baixam neste tema)
 
 | Arquivo | O que é | Tamanho na tela |
