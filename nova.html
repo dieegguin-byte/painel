@@ -4934,6 +4934,14 @@ function Home() {
   const chegada = React.useRef((() => { try { const u = new URL(location.href).searchParams; return { ficha: u.get("ir") === "ficha" ? u.get("id") : null, card: u.get("ir") === "agenda" ? u.get("card") : null }; } catch (e) { return { ficha: null, card: null }; } })()).current;
   // EFEITOS PREMIUM (11/10/2026): lado de onde a aba nova entra e cabeçalho compacto ao rolar.
   const abaAnterior = React.useRef({ tab, classe: "" });
+  // CADA ABA COMEÇA DO ALTO (25/12/2026). A página é uma só, e a aba nova abria na altura em que a anterior tinha parado:
+  // rolou Leads, tocou em A pagar, e a tela abria no meio das contas, sem título nem busca. Quem rola até um card (Agenda
+  // aberta pelo aviso) faz isso depois, e continua valendo. Tocar na aba em que ele já está também sobe (irParaAba).
+  const abaNaTela = React.useRef(tab);
+  React.useLayoutEffect(() => {
+    if (abaNaTela.current === tab) return;
+    abaNaTela.current = tab; window.scrollTo(0, 0);
+  }, [tab]);
   const [rolou, setRolou] = useState(false);
   const observadorCabecalho = React.useRef(null);
   const cabecalhoRef = useCallback((no) => {
@@ -5354,6 +5362,10 @@ function Home() {
   //    Agora cada pano ganha um número de ordem quando aparece e o voltar fecha o de número maior.
   useEffect(() => {
     const GUARDA = { tbGuarda: true };
+    // A LISTA FICA ONDE ESTAVA (25/12/2026). Tirar a guarda é um "voltar" do navegador, e o navegador devolvia junto a altura
+    // que a página tinha quando a guarda entrou: fechar a ficha do 30º lead jogava a lista de volta pro começo. Quem cuida da
+    // altura agora é só o app.
+    try { window.history.scrollRestoration = "manual"; } catch (e) { /* navegador antigo: segue como era */ }
     let ordemPano = 0;
     let guardaSemToque = false;
     const jaTocou = () => { try { return !navigator.userActivation || navigator.userActivation.hasBeenActive; } catch (e) { return true; } };
@@ -6151,7 +6163,7 @@ function Home() {
   ];
   const temDados = demo || salvoDesde != null || offlineDesde != null || recargaN > 0;
   // Item que aponta pra página própria sai do app; o resto continua trocando de aba aqui dentro.
-  const irParaAba = (item) => { if (item.pagina) { window.location.href = item.pagina; return; } if (item.id !== tab) vibrar(8); setTab(item.id); setSelectedId(null); };
+  const irParaAba = (item) => { if (item.pagina) { window.location.href = item.pagina; return; } if (item.id !== tab) vibrar(8); else window.scrollTo({ top: 0, behavior: "smooth" }); setTab(item.id); setSelectedId(null); };
 
   if (abaAnterior.current.tab !== tab) {
     const de = nav.findIndex((item) => item.id === abaAnterior.current.tab), para = nav.findIndex((item) => item.id === tab);

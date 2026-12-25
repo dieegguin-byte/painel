@@ -113,6 +113,8 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      de `temDados`. O que fica no alto do Painel e tem leitura própria nasce do último valor guardado no aparelho (a água, `tb-agua-ultimo`): bloco
      que chega depois empurra a lista debaixo do dedo. `tests/abre-com-o-salvo.test.cjs`. `criarOrdemDeCargas` decide qual carga vale quando
      várias voltam fora de ordem (carga pedida antes do último toque do Diego não redesenha a tela);
+     Rolagem: a página é uma só. Trocar de aba leva ao alto (`abaNaTela`), e a guarda do botão voltar usa
+     `history.scrollRestoration = "manual"`, senão o navegador devolve a altura antiga e a lista perde o lugar ao fechar a ficha;
    - cards da agenda: `useRecadosAgenda` (Feito/Cancelar/recado/Remarcar/Adiar 1h, Desfazer),
      `AcoesDoCompromisso` (botões do card), `CompromissoCard`, `FocoDoCard`/`FocoGlobal`, alarme
      (`AlarmeCompromisso`), avisos da barra (`fecharAvisosDeCards`, `conferirAvisosNoServidor`).

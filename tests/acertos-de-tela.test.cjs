@@ -76,3 +76,11 @@ test('data vencida em Produção não é vermelho em cima de vermelho', () => {
   const fundo = regra[1].match(/background:([^;]+)/);
   assert.ok(cor && fundo && cor[1] !== fundo[1]);
 });
+
+test('cada aba abre do alto, e fechar a ficha com o voltar do celular não perde o lugar na lista', () => {
+  const casa = source.slice(source.indexOf('\nfunction Home('), source.indexOf('function FaixaDoSalvo('));
+  // A rolagem até um card (Agenda aberta pelo aviso) é por tempo, depois do desenho: por isso aqui é o efeito de antes de pintar.
+  assert.match(casa, /React\.useLayoutEffect\(\(\) => \{\s*if \(abaNaTela\.current === tab\) return;\s*abaNaTela\.current = tab; window\.scrollTo\(0, 0\);\s*\}, \[tab\]\);/);
+  const manual = casa.indexOf('window.history.scrollRestoration = "manual"'), primeiroVoltar = casa.indexOf('window.history.back()');
+  assert.ok(manual > 0 && manual < primeiroVoltar, 'o navegador não mexe na altura quando a guarda do voltar sai');
+});
