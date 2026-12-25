@@ -15058,7 +15058,10 @@ function PlanoDeCaixa({ finances, services, escopo, contasSaldo }) {
   const noEscopo = (f) => escopo === "todos" || (f.escopo || "empresa") === escopo;
   // Caixa = o saldo das contas, o mesmo do Financeiro (ver caixaDasContas). Sem elas, o que já entrou menos o que já saiu.
   // Só "pago" conta: promessa não paga conta de luz.
-  const { total: totalDasContas } = caixaDasContas(contasSaldo.contas, finances, escopo === "pessoal" ? CONTAS_PESSOAIS : escopo === "empresa" ? CONTAS_DA_EMPRESA : null);
+  const { saldos: saldosDoCaixa, total: totalDasContas } = caixaDasContas(contasSaldo.contas, finances, escopo === "pessoal" ? CONTAS_PESSOAIS : escopo === "empresa" ? CONTAS_DA_EMPRESA : null);
+  // Em "Todos" o caixa junta a conta pessoal, e o "Em caixa" do Financeiro é só da empresa: a linha diz isso, senão os dois
+  // números voltam a parecer erro de conta.
+  const juntaPessoal = escopo === "todos" && saldosDoCaixa.some((c) => CONTAS_PESSOAIS.includes(c.conta) && c.saldo) && saldosDoCaixa.some((c) => !CONTAS_PESSOAIS.includes(c.conta));
   const caixa = totalDasContas != null ? totalDasContas : finances.filter((f) => noEscopo(f) && (f.status === "pago" || !f.status))
     .reduce((s, f) => s + (f.tipo === "entrada" ? Number(f.valor) : -Number(f.valor)), 0);
   const limite = somarDias(hoje, 15); // 15 dias: o horizonte em que ele ainda consegue agir
@@ -15085,7 +15088,7 @@ function PlanoDeCaixa({ finances, services, escopo, contasSaldo }) {
   return <section className={`content-card plano-caixa${apertado ? " apertado" : ""}`}>
     <div className="card-head"><div><p className="kicker">PRÓXIMOS 15 DIAS</p>
       <h3>{apertado ? `Falta ${money(Math.abs(projetado))} pra fechar o mês` : `Sobra ${money(projetado)} depois de pagar tudo`}</h3></div></div>
-    <div className="plano-linha"><span>Caixa hoje</span><b className={caixa >= 0 ? "entrada" : "saida"}>{money(caixa)}</b></div>
+    <div className="plano-linha"><span>Caixa hoje{juntaPessoal ? " · empresa e pessoal" : ""}</span><b className={caixa >= 0 ? "entrada" : "saida"}>{money(caixa)}</b></div>
     <div className="plano-linha"><span>A receber até lá {receberVencido.length ? `· ${quantos(receberVencido.length, "já vencido", "já vencidos")}` : ""}</span><b className="entrada">+ {money(totalReceber)}</b></div>
     <div className="plano-linha"><span>Vence até lá {atrasadas.length ? `· ${quantos(atrasadas.length, "atrasada", "atrasadas")}` : ""}</span><b className="saida">− {money(totalVence)}</b></div>
     <div className="plano-linha total"><span>{apertado ? "Descoberto" : "Sobra"}</span><b className={apertado ? "saida" : "entrada"}>{money(projetado)}</b></div>

@@ -49,6 +49,7 @@ test('as duas telas pedem o caixa no mesmo lugar', () => {
   const plano = corte('function PlanoDeCaixa(', 'function FuturoView(');
   assert.match(plano, /caixaDasContas\(contasSaldo\.contas, finances, escopo === "pessoal" \? CONTAS_PESSOAIS : escopo === "empresa" \? CONTAS_DA_EMPRESA : null\)/);
   assert.match(plano, /!contasSaldo\.pronto\) return null/, 'não mostra a soma antiga enquanto as contas não chegam');
+  assert.match(plano, /Caixa hoje\{juntaPessoal \? " · empresa e pessoal" : ""\}/, 'em Todos a linha diz que junta a conta pessoal');
   assert.match(corte('function FuturoView(', 'const DIA_LABEL'), /<PlanoDeCaixa [^>]*contasSaldo=\{contasSaldo\}/);
 });
 
