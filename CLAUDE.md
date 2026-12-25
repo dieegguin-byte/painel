@@ -132,7 +132,8 @@ Procure pelo nome (as linhas mudam). Ordem no arquivo:
      fechado lista a hora e o nome do que ainda vem (`linhasDeHojeFechado`, `tests/hoje-fechado.test.cjs`);
    - `// ===== CALCULADORA RÁPIDA`, `LeadsView`, `AgendaView` + `AddAgendaModal` + `ConcluirModal` +
      `AgendaPicker` (dia e hora livres, igreja, almoço, estrada), `FinanceView` (+ `calcularSaldosPorConta`:
-     "Em caixa" soma todo financeiro pago desde `contas_saldo.data_inicial`). Conta cancelada é valor zerado + CANCELADO na
+     "Em caixa" soma todo financeiro pago desde `contas_saldo.data_inicial`; o "Caixa hoje" de A pagar é o mesmo número,
+     pela mesma função `caixaDasContas`, `tests/caixa-um-numero.test.cjs`). Conta cancelada é valor zerado + CANCELADO na
      frente (nada se apaga): sai das somas e dos avisos por `contaAnulada` e fica no fim de A pagar. A linha da conta mostra
      `tituloDaConta` (nome curto); a anotação inteira abre no toque (`tests/contas-a-pagar.test.cjs`). `MuralView`,
      `ProfissionaisView`, `// ===== CONFIRMAÇÃO DE SERVIÇO` (PDF no aparelho), `ComprasView`,

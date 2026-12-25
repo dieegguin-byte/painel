@@ -12824,19 +12824,27 @@ function lancamentoNeutro(f) {
   const c = String((f && f.categoria) || "").trim();
   return /^transfer[eê]ncia interna$/i.test(c) || /^saldo inicial$/i.test(c) || (f.tipo === "entrada" && /^empr[eé]stimo( recebido)?$/i.test(c));
 }
+// As contas ficam guardadas no aparelho como o resto da carga (25/12/2026), presas ao mesmo login. Sem elas o caixa caía na
+// soma antiga dos lançamentos: aparecia um número por um instante a cada abertura, e o número errado quando não tinha sinal.
+const CONTAS_GUARDADAS = "tb-contas-saldo";
+function lerContasGuardadas() {
+  try { const g = JSON.parse(window.localStorage.getItem(CONTAS_GUARDADAS) || "null"); return g && g.de && g.de === usuarioGuardado() && Array.isArray(g.contas) ? g.contas : []; } catch (e) { return []; }
+}
 function useContasSaldo(db, demo) {
-  const [contas, setContas] = useState([]);
+  const [contas, setContas] = useState(() => (demo ? [] : lerContasGuardadas()));
   const [erro, setErro] = useState("");
+  const [pronto, setPronto] = useState(() => demo || contas.length > 0);
   const carregar = async () => {
     if (demo || !db) return;
     try {
       const { data, error } = await db.from("contas_saldo").select("*");
       if (error) throw error;
       setContas(data || []); setErro("");
-    } catch (e) { setErro(String(e.message || e)); }
+      try { window.localStorage.setItem(CONTAS_GUARDADAS, JSON.stringify({ de: usuarioGuardado(), contas: data || [] })); } catch (e) { /* sem espaço: fica a guardada antes */ }
+    } catch (e) { setErro(String(e.message || e)); } finally { setPronto(true); }
   };
   useEffect(() => { carregar(); }, [db, demo]);
-  return { contas, erro, carregar };
+  return { contas, erro, carregar, pronto };
 }
 async function definirContaDoLancamento(db, demo, item, conta, notify, onChanged) {
   try {
@@ -12857,6 +12865,14 @@ function calcularSaldosPorConta(contas, finances) {
     return { ...c, movs: movs.length, saldo: inicial == null ? null : Number((inicial + delta).toFixed(2)) };
   });
 }
+// O CAIXA DE HOJE É UM NÚMERO SÓ (25/12/2026). O "Em caixa" do Financeiro soma o saldo das contas desde 19/10; o "Caixa hoje"
+// da aba A pagar tinha ficado na soma antiga (todo lançamento pago desde o começo, sem o saldo inicial das contas), e as duas
+// telas mostravam valores diferentes pro mesmo dinheiro. Agora as duas pedem aqui. `quais`: as contas que entram; sem lista,
+// todas. Sem contas_saldo (demonstração, ou a tabela não carregou) o total volta nulo e a tela usa a soma dos lançamentos.
+function caixaDasContas(contas, finances, quais) {
+  const saldos = calcularSaldosPorConta((contas || []).filter((c) => !quais || quais.includes(c.conta)), finances).filter((c) => c.saldo != null);
+  return { saldos, total: saldos.length ? Number(saldos.reduce((soma, c) => soma + c.saldo, 0).toFixed(2)) : null };
+}
 function SaldoContasCard({ finances, db, demo, notify, contas: todasContas, erro, carregar, somente }) {
   const contas = somente ? (todasContas || []).filter((c) => somente.includes(c.conta)) : (todasContas || []);
   const saldos = calcularSaldosPorConta(contas, finances);
@@ -12873,7 +12889,7 @@ function SaldoContasCard({ finances, db, demo, notify, contas: todasContas, erro
       carregar();
     } catch (e) { notify && notify("Não consegui salvar o saldo: " + (e.message || e)); }
   };
-  if (erro || (!contas.length && !demo)) return erro ? <p className="ficha-note">Saldo por conta indisponível: {erro}</p> : null;
+  if (!contas.length && (erro || !demo)) return erro ? <p className="ficha-note">Saldo por conta indisponível: {erro}</p> : null;
   // "Em caixa" lá em cima é só da empresa; este total, na aba Todos, junta a conta pessoal. Os dois números diferentes sem
   // dizer por quê pareciam erro de conta.
   const somaPessoal = !somente && saldos.some((c) => CONTAS_PESSOAIS.includes(c.conta) && c.saldo) && saldos.some((c) => !CONTAS_PESSOAIS.includes(c.conta));
@@ -12926,10 +12942,9 @@ function FinanceView({ finances, dividas, services, db, demo, mode, notify, onCh
   // Sem contas_saldo (demonstração, ou a tabela não carregou) volta pra soma antiga dos lançamentos.
   const ehPessoal = aba === "pessoal";
   const contasSaldo = useContasSaldo(db, demo);
-  const contasDoCaixa = ehPessoal ? CONTAS_PESSOAIS : CONTAS_DA_EMPRESA;
-  const saldosDoCaixa = calcularSaldosPorConta(contasSaldo.contas.filter((c) => contasDoCaixa.includes(c.conta)), finances).filter((c) => c.saldo != null);
-  const caixaEmpresa = saldosDoCaixa.length
-    ? Number(saldosDoCaixa.reduce((soma, c) => soma + c.saldo, 0).toFixed(2))
+  const { saldos: saldosDoCaixa, total: totalDasContas } = caixaDasContas(contasSaldo.contas, finances, ehPessoal ? CONTAS_PESSOAIS : CONTAS_DA_EMPRESA);
+  const caixaEmpresa = totalDasContas != null
+    ? totalDasContas
     : realizados.filter((i) => (i.escopo || "empresa") === (ehPessoal ? "pessoal" : "empresa")).reduce((soma, i) => soma + (i.tipo === "entrada" ? Number(i.valor) : -Number(i.valor)), 0);
   // Só a parte sem data: a parcela já agendada entra na linha de cima, junto das outras contas.
   const dividasAbertas = dividasSemData(dividas, finances);
@@ -15003,11 +15018,13 @@ function AReceberBloco({ finances, services, db, demo, mode, notify, onChanged }
 // A REGRA DAS SUGESTÕES é distância até o dinheiro, não tamanho do valor. Um serviço pronto só esperando
 // entrega vira caixa hoje; um lead de R$5.000 pode não virar nunca. Ordenar por valor mandaria ele atrás do
 // mais difícil justamente no dia em que o caixa aperta.
-function PlanoDeCaixa({ finances, services, escopo }) {
+function PlanoDeCaixa({ finances, services, escopo, contasSaldo }) {
   const hoje = hojeISO();
   const noEscopo = (f) => escopo === "todos" || (f.escopo || "empresa") === escopo;
-  // Caixa = o que já entrou menos o que já saiu. Só "pago" conta: promessa não paga conta de luz.
-  const caixa = finances.filter((f) => noEscopo(f) && (f.status === "pago" || !f.status))
+  // Caixa = o saldo das contas, o mesmo do Financeiro (ver caixaDasContas). Sem elas, o que já entrou menos o que já saiu.
+  // Só "pago" conta: promessa não paga conta de luz.
+  const { total: totalDasContas } = caixaDasContas(contasSaldo.contas, finances, escopo === "pessoal" ? CONTAS_PESSOAIS : escopo === "empresa" ? CONTAS_DA_EMPRESA : null);
+  const caixa = totalDasContas != null ? totalDasContas : finances.filter((f) => noEscopo(f) && (f.status === "pago" || !f.status))
     .reduce((s, f) => s + (f.tipo === "entrada" ? Number(f.valor) : -Number(f.valor)), 0);
   const limite = somarDias(hoje, 15); // 15 dias: o horizonte em que ele ainda consegue agir
   const dentro = (d) => (d || "") <= limite;
@@ -15024,7 +15041,7 @@ function PlanoDeCaixa({ finances, services, escopo }) {
   const valorDe = (lista) => lista.reduce((s, x) => s + Number(x.valor_orcamento || x.valor || 0), 0);
   // Nome do cliente do serviço. Era a descrição cortada em 28 letras, e o nome saía pela metade com um "(" no fim.
   const nomeDoSaldo = (f) => (services || []).find((s) => s.id === f.servico_id)?.clientes?.nome || tituloCurtoFinanceiro(descricaoFinanceiraVisivel(f.descricao)) || "cliente";
-  if (!vencendo.length && !receber.length) return null;
+  if ((!vencendo.length && !receber.length) || !contasSaldo.pronto) return null;
   const apertado = projetado < 0;
   const sugestoes = [];
   if (prontos.length) sugestoes.push({ tom: "verde", titulo: `${quantos(prontos.length, "serviço pronto", "serviços prontos")} pra entregar`, valor: valorDe(prontos), nomes: prontos.map((s) => s.clientes?.nome || "cliente"), como: "Produção concluída. Entrega e recebimento dependem de confirmação própria." });
@@ -15053,6 +15070,7 @@ function FuturoView({ finances, dividas, services, db, demo, mode, notify, onCha
   const [draft, setDraft] = useState(() => novoDraft());
   const [verTudo, setVerTudo] = useState(false);
   const [escopoAba, setEscopoAba] = useState("todos"); // Diego: dinheiro pessoal (aluguel) separado do da empresa (cartão)
+  const contasSaldo = useContasSaldo(db, demo);
   // CONTA AGENDADA NÃO É VALOR FIXO. Diego, 04/08: "ali em Contas a pagar, o caso do cartão da minha mãe e
   // outros lugares, deixa eu editar, porque nesse mês mesmo teve uma variação, aumentou o valor". Cartão,
   // luz e água mudam todo mês — o app agendava o valor previsto e depois não deixava acertar. Sem edição, a
@@ -15136,7 +15154,7 @@ function FuturoView({ finances, dividas, services, db, demo, mode, notify, onCha
   const EF_ABAS = [{ id: "todos", label: "Todos" }, { id: "empresa", label: "Empresa" }, { id: "pessoal", label: "Pessoal" }];
   return <div className="page-grid">
     <div className="funil-filtros">{EF_ABAS.map((a) => <button key={a.id} className={escopoAba === a.id ? "active" : ""} onClick={() => setEscopoAba(a.id)}>{a.label}</button>)}</div>
-    <PlanoDeCaixa finances={finances} services={services} escopo={escopoAba} />
+    <PlanoDeCaixa finances={finances} services={services} escopo={escopoAba} contasSaldo={contasSaldo} />
     <section className="metric-grid finance-metrics">
       <Metric label="Vence neste mês" value={money(doMes.reduce((s, c) => s + Number(c.valor), 0))} detail={`${quantos(doMes.length, "conta", "contas")}`} tone="orange" />
       <Metric label="Atrasadas" value={money(atrasadas.reduce((s, c) => s + Number(c.valor), 0))} detail={atrasadas.length ? `${quantos(atrasadas.length, "vencida", "vencidas")}` : "Nada vencido"} tone="red" />
